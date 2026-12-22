@@ -28,7 +28,7 @@ function surfaceFor(variant: Variant, pressed: boolean) {
 }
 
 function labelColorFor(variant: Variant) {
-  if (variant === "primary") return tokens.colors.onAccent;
+  if (variant === "primary") return tokens.colors.onBrand;
   if (variant === "danger") return tokens.colors.danger;
   if (variant === "ghost") return tokens.colors.muted;
   return tokens.colors.text;
@@ -143,7 +143,7 @@ export function Button({
             alignItems: "center",
             justifyContent: "center",
             paddingHorizontal: tokens.space[4],
-            backgroundColor: working ? tokens.colors.progress : pressed ? tokens.colors.accentPressed : tokens.colors.accent,
+            backgroundColor: working ? tokens.colors.progress : pressed ? tokens.colors.brandPressed : tokens.colors.brand,
           }}
         >
           {working ? <ProgressFill /> : null}

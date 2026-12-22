@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
+import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   useAnimatedStyle,
@@ -20,6 +21,8 @@ type DigitKey = Exclude<Key, "back">;
 type Props = {
   onPress?: (key: string) => void;
   onDelete?: () => void;
+  /** Holding the delete key clears everything. */
+  onClear?: () => void;
   disabled?: boolean;
   decimalAllowed?: boolean;
   /**
@@ -50,6 +53,7 @@ const ROWS: DigitKey[][] = [
 export function NumericKeypad({
   onPress,
   onDelete,
+  onClear,
   onKey,
   disabled = false,
   decimalAllowed = true,
@@ -79,7 +83,7 @@ export function NumericKeypad({
             />
           ))}
           {rowIndex === ROWS.length - 1 ? (
-            <KeyBtn label="back" disabled={disabled} muted onPress={deleteKey} />
+            <KeyBtn label="back" disabled={disabled} muted onPress={deleteKey} onLongPress={onClear} />
           ) : null}
         </View>
       ))}
@@ -90,11 +94,13 @@ export function NumericKeypad({
 function KeyBtn({
   label,
   onPress,
+  onLongPress,
   disabled,
   muted,
 }: {
   label: DigitKey | "back";
   onPress: () => void;
+  onLongPress?: () => void;
   disabled?: boolean;
   muted?: boolean;
 }) {
@@ -105,6 +111,15 @@ function KeyBtn({
   return (
     <HapticPressable
       onPress={onPress}
+      onLongPress={
+        onLongPress
+          ? () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+              onLongPress();
+            }
+          : undefined
+      }
+      accessibilityHint={onLongPress ? "Hold to clear the amount" : undefined}
       disabled={disabled}
       // Every key press is an edit to the amount, so it ticks - the one place
       // in the product where a repeated Light impact is correct.
@@ -122,7 +137,7 @@ function KeyBtn({
       accessibilityRole="button"
       accessibilityLabel={isBackspace ? "Delete" : label}
       style={styles.keyTouch}
-      android_ripple={{ color: tokens.colors.ripple, borderless: true }}
+      android_ripple={{ color: tokens.colors.ripple }}
     >
       <Animated.View style={[styles.key, animated]}>
         <LinearGradient

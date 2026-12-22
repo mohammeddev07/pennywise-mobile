@@ -10,8 +10,6 @@ import { Icon, type IconName } from "./Icon";
 type Props = {
   label: string;
   value?: string;
-  /** Allow long values such as contact addresses to wrap on compact phones. */
-  valueLines?: number;
   /** Renders a lock instead of a chevron and makes the row non-interactive. */
   locked?: boolean;
   onPress?: () => void;
@@ -26,15 +24,13 @@ type Props = {
 };
 
 /**
- * One row shape for every settings list: the name reads first, the current
- * value sits under it, a chevron marks a row that navigates and a lock marks
- * one whose value is fixed. A locked row is rendered, not hidden - the value
- * still matters even though it cannot change.
+ * One row shape for every settings list: icon, name, current value, then a
+ * chevron if it opens something or a lock if it is fixed. Rows sit straight on
+ * the page and each draws the hairline under itself; never put them in a card.
  */
 export function SettingsRow({
   label,
   value,
-  valueLines = 1,
   locked,
   onPress,
   tone = "default",
@@ -48,48 +44,29 @@ export function SettingsRow({
     <View
       style={{
         minHeight: 60,
-        paddingHorizontal: tokens.space[4],
-        paddingVertical: tokens.space[3],
+        paddingVertical: tokens.space[2],
         flexDirection: "row",
         alignItems: "center",
+        gap: tokens.space[4],
+        borderBottomWidth: 1,
+        borderBottomColor: tokens.colors.divider,
       }}
     >
-      {icon ? (
-        <View
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: tokens.radii.sm,
-            alignItems: "center",
-            justifyContent: "center",
-            marginRight: tokens.space[2],
-          }}
-        >
-          <Icon name={icon} size={tokens.icon.row} color={tone === "danger" ? tokens.colors.danger : tokens.colors.muted} />
-        </View>
-      ) : null}
+      {icon ? <Icon name={icon} size={tokens.icon.nav} color={tone === "danger" ? tokens.colors.danger : tokens.colors.muted} /> : null}
 
-      <View style={{ flex: 1, paddingRight: tokens.space[3] }}>
-        <AppText variant="base" weight="medium" numberOfLines={1} style={{ color }}>
-          {label}
-        </AppText>
-        {value ? (
-          valueIsMoney ? (
-            <MoneyAmount
-              value={value}
-              tone="neutral"
-              size="sm"
-              weight="semibold"
-              color={tokens.colors.muted}
-              style={{ marginTop: 2 }}
-            />
-          ) : (
-            <AppText variant="sm" tone="muted" numberOfLines={valueLines} style={{ marginTop: 2 }}>
-              {value}
-            </AppText>
-          )
-        ) : null}
-      </View>
+      <AppText variant="base" weight="medium" numberOfLines={1} style={{ flexGrow: 1, flexShrink: 0, color }}>
+        {label}
+      </AppText>
+
+      {value ? (
+        valueIsMoney ? (
+          <MoneyAmount value={value} tone="neutral" size="sm" weight="semibold" color={tokens.colors.muted} />
+        ) : (
+          <AppText variant="sm" tone="muted" numberOfLines={1} style={{ flexShrink: 1, textAlign: "right" }}>
+            {value}
+          </AppText>
+        )
+      ) : null}
 
       {right ??
         (locked ? (

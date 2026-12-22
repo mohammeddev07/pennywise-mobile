@@ -154,19 +154,6 @@ export function HeroAmount({
       ) : null}
       <AppText
         variant="amountSm"
-        style={{
-          fontFamily: numerals.light,
-          fontSize: Math.round(size * 0.5),
-          lineHeight: Math.round(size * 0.62),
-          color: tokens.colors.subtle,
-          marginRight: tokens.space[1],
-          marginTop: Math.round(size * 0.12),
-        }}
-      >
-        {symbol}
-      </AppText>
-      <AppText
-        variant="amountSm"
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.5}
@@ -182,6 +169,7 @@ export function HeroAmount({
           style,
         ]}
       >
+        {symbol}
         {digits}
       </AppText>
     </View>

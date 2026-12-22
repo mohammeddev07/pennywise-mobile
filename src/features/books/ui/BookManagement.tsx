@@ -12,7 +12,6 @@ import Animated, {
 } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 import type { Book } from "@/shared/types/models";
-import { Card } from "@/shared/ui/components/Card";
 import { AppText } from "@/shared/ui/components/AppText";
 import { Icon } from "@/shared/ui/components/Icon";
 import { IconButton } from "@/shared/ui/components/IconButton";
@@ -20,7 +19,6 @@ import { HapticPressable } from "@/shared/ui/components/HapticPressable";
 import { Button, LinkButton } from "@/shared/ui/components/Button";
 import { SettingsRow } from "@/shared/ui/components/SettingsRow";
 import { tokens } from "@/shared/ui/theme/tokens";
-import { withAlpha } from "@/shared/ui/theme/color";
 import { formatCurrency } from "@/shared/utils/formatCurrency";
 import { useUndoToastStore } from "@/shared/ui/state/useUndoToastStore";
 import { useBooksStore } from "../store";
@@ -33,6 +31,8 @@ type DragState = {
   from: SharedValue<number>;
   to: SharedValue<number>;
   y: SharedValue<number>;
+  /** Degrees the held row leans, from how fast it is moving. */
+  lean: SharedValue<number>;
   rowHeight: SharedValue<number>;
 };
 function BookRow({
@@ -54,19 +54,19 @@ function BookRow({
   drop: (id: string, to: number) => void;
   onDrag: (dragging: boolean) => void;
 }) {
-  const { from, to, y, rowHeight } = drag;
+  const { from, to, y, lean, rowHeight } = drag;
   // The held row follows the finger; rows between its origin and the hovered
   // slot slide one row over, so the list previews the drop before release.
   const style = useAnimatedStyle(() => {
-    if (from.value === -1) return { transform: [{ translateY: 0 }], zIndex: 0 };
-    if (from.value === index) return { transform: [{ translateY: y.value }], zIndex: 10 };
+    if (from.value === -1) return { transform: [{ translateY: 0 }, { scale: withTiming(1, { duration: 140 }) }, { rotate: "0deg" }], zIndex: 0 };
+    if (from.value === index) return { transform: [{ translateY: y.value }, { scale: withTiming(1.03, { duration: 140 }) }, { rotate: `${lean.value}deg` }], zIndex: 10 };
     const shift =
       from.value < to.value && index > from.value && index <= to.value
         ? -rowHeight.value
         : from.value > to.value && index < from.value && index >= to.value
           ? rowHeight.value
           : 0;
-    return { transform: [{ translateY: withTiming(shift, { duration: 140 }) }], zIndex: 0 };
+    return { transform: [{ translateY: withTiming(shift, { duration: 140 }) }, { scale: 1 }, { rotate: "0deg" }], zIndex: 0 };
   }, [index]);
   const tick = () => void Haptics.selectionAsync().catch(() => {});
   const pan = Gesture.Pan()
@@ -80,6 +80,7 @@ function BookRow({
     })
     .onUpdate((e) => {
       y.value = e.translationY;
+      lean.value = withTiming(Math.max(-2, Math.min(2, e.velocityY / 500)), { duration: 90 });
       const next = Math.min(total - 1, Math.max(0, Math.round(index + e.translationY / rowHeight.value)));
       if (next !== to.value) {
         to.value = next;
@@ -87,6 +88,7 @@ function BookRow({
       }
     })
     .onEnd(() => {
+      lean.value = withTiming(0, { duration: 140 });
       runOnJS(drop)(book.id, to.value);
     })
     .onFinalize(() => {
@@ -111,8 +113,8 @@ function BookRow({
         {
           flexDirection: "row",
           alignItems: "center",
-          backgroundColor: selected ? withAlpha(tokens.colors.accent, 0.04) : tokens.colors.surface,
-          paddingHorizontal: 12,
+          // Solid, so nothing shows through a row while it is dragged.
+          backgroundColor: tokens.colors.app,
           borderBottomWidth: 1,
           borderBottomColor: tokens.colors.divider,
         },
@@ -227,6 +229,7 @@ export function BookManagement({
     from: useSharedValue(-1),
     to: useSharedValue(-1),
     y: useSharedValue(0),
+    lean: useSharedValue(0),
     rowHeight: useSharedValue(76),
   };
   const settle = () => {
@@ -253,8 +256,8 @@ export function BookManagement({
   };
   const selected = books.find((b) => b.id === selectedBookId);
   return (
-    <View style={{ marginTop: tokens.space[6] }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: tokens.space[2] }}>
+    <View style={{ marginTop: tokens.space[7] }}>
+      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <AppText variant="base" weight="semibold" accessibilityRole="header">Cash books</AppText>
         <LinkButton
           label="+ Add book"
@@ -273,7 +276,7 @@ export function BookManagement({
         />
       ) : (
         <>
-          <Card padding={0} style={{ overflow: "hidden" }}>
+          <View>
             <View>
               {books.map((book, index) => (
                 <BookRow
@@ -297,7 +300,7 @@ export function BookManagement({
                   accessibilityState={{ expanded: detailsOpen }}
                   onPress={() => setDetailsOpen(!detailsOpen)}
                   pressScale={1}
-                  style={{ minHeight: 64, paddingHorizontal: tokens.space[4], paddingVertical: tokens.space[3], flexDirection: "row", alignItems: "center", gap: tokens.space[3] }}
+                  style={{ minHeight: 60, borderBottomWidth: 1, borderBottomColor: tokens.colors.divider, flexDirection: "row", alignItems: "center", gap: tokens.space[3] }}
                 >
                   <View style={{ flex: 1 }}>
                     <AppText variant="sm" weight="semibold">Book details</AppText>
@@ -308,7 +311,7 @@ export function BookManagement({
                   <Icon name={detailsOpen ? "chevron-up" : "chevron-down"} size={18} color={tokens.colors.muted} />
                 </HapticPressable>
                 {detailsOpen ? (
-                  <View style={{ borderTopWidth: 1, borderTopColor: tokens.colors.divider }}>
+                  <View>
                     <SettingsRow label="Opening balance" value={formatCurrency(selected.openingBalanceMinor, selected.currencyCode)} valueIsMoney locked />
                     <SettingsRow label="Currency" value={selected.currencyCode} locked />
                     <SettingsRow label="Timezone" value={selected.timezone} locked />
@@ -316,7 +319,7 @@ export function BookManagement({
                 ) : null}
               </>
             ) : null}
-          </Card>
+          </View>
           {books.length >= BOOK_LIMIT && (
             <AppText tone="muted" style={{ marginTop: 8 }}>
               You can have up to 10 cash books.

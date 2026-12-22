@@ -45,7 +45,7 @@ const NO_GLOW = {
 } as const;
 
 /**
- * Graphite and platinum, with green kept for money in and primary actions.
+ * Graphite and platinum. Green appears only on money coming in and a finished save.
  *
  * Every color in the app comes from here. Keys are stable - screens were
  * written against `colors.surface`, `colors.stroke`, `semantic.income` and so
@@ -67,7 +67,7 @@ export const darkTokens = {
     surfaceAlt: "#292C30",
     surfacePressed: "#34383D",
 
-    // Ink used *on top of* brand green (primary buttons, the add button).
+    // Ink used *on top of* the brand fill (primary buttons, the add button).
     ink: "#17181B",
     onAccent: "#17181B",
 
@@ -86,8 +86,12 @@ export const darkTokens = {
 
     // Brand. Reserved for primary actions, active nav, selection and success -
     // not for decoration.
-    accent: "#7CC9A0",
-    accentPressed: "#63B288",
+    accent: "#CBD3DC",
+    accentPressed: "#AEB7C1",
+    // Fill of a primary button: platinum on graphite, graphite on light.
+    brand: "#E3E6EA",
+    brandPressed: "#C6CBD1",
+    onBrand: "#17181B",
 
     // Money semantics.
     income: "#8FCFAE",
@@ -96,7 +100,7 @@ export const darkTokens = {
     warning: "#DDB36A",
     success: "#8FCFAE",
 
-    // Platinum: engraving, tally marks, active navigation. Never an action.
+    // Platinum detail: engraving, tally marks, active navigation.
     foil: "#CBD3DC",
     // Work in progress, only while a save is running.
     progress: "#2C5FD0",
@@ -106,7 +110,7 @@ export const darkTokens = {
 
     // Soft tints. On a dark ground these are alpha washes rather than pastel
     // fills, so they sit on any surface without banding.
-    greenSoft: "#7CC9A01F",
+    greenSoft: "#CBD3DC1F",
     incomeSoft: "#8FCFAE1F",
     redSoft: "#EB958B1F",
     amberSoft: "#DDB36A1F",
@@ -114,7 +118,7 @@ export const darkTokens = {
     purpleSoft: "#8B5CF61F",
     neutralSoft: "#FFFFFF0D",
 
-    // Android ripple. Light on dark surfaces, dark on brand-green ones.
+    // Android ripple. Light on dark surfaces, dark on platinum ones.
     ripple: "#FFFFFF14",
     rippleOnAccent: "#17181B26",
   },
@@ -129,9 +133,9 @@ export const darkTokens = {
     textSubtle: "#969BA3",
     border: "#FFFFFF1C",
     divider: "#FFFFFF14",
-    primary: "#7CC9A0",
-    primaryPressed: "#63B288",
-    primarySoft: "#7CC9A01F",
+    primary: "#CBD3DC",
+    primaryPressed: "#AEB7C1",
+    primarySoft: "#CBD3DC1F",
     danger: "#EB958B",
     dangerSoft: "#EB958B1F",
     warning: "#DDB36A",
@@ -191,7 +195,7 @@ export const darkTokens = {
     md: 12, // inputs, fields, buttons with a fixed width
     lg: 14, // cards
     xl: 20, // sheets
-    pill: 9999, // pills, filter chips, the dock, primary buttons
+    pill: 9999, // pills, filter chips
   },
 
   /**
@@ -284,8 +288,8 @@ export const darkTokens = {
     /** Window-width breakpoints (dp / CSS px). `compact` is a phone. */
     breakpoints: { medium: 600, expanded: 1024 },
     screenPaddingXMedium: 32,
-    tabBarHeight: 72,
-    fabSize: 54,
+    tabBarHeight: 60,
+    fabSize: 44,
   },
 
   /** Icon sizing. One family (Lucide), stroke 1.6, round caps and joins. */
@@ -330,7 +334,8 @@ export const darkTokens = {
   /**
    * Haptics policy. Haptics confirm *writes*, never *reads*.
    *
-   * Explicitly silent: tab navigation, scrolling, opening/closing screens,
+   * One exception: bottom bar tabs tick (`selection`).
+   * Explicitly silent: scrolling, opening/closing screens,
    * filter and time chips, chevron rows, text-field focus, and the
    * "Add another" / "Done" buttons on success (the save already fired).
    */
@@ -365,7 +370,7 @@ export const darkTokens = {
   /** Top-edge wash consumed by `Screen`: one quiet lift, the same for every mode. */
   ambient: {
     accent: ["#FFFFFF08", "#FFFFFF00"],
-    income: ["#7CC9A014", "#7CC9A000"],
+    income: ["#8FCFAE14", "#8FCFAE00"],
     expense: ["#FFFFFF08", "#FFFFFF00"],
     neutral: ["#FFFFFF08", "#FFFFFF00"],
     none: ["#00000000", "#00000000"],
@@ -378,10 +383,11 @@ export const lightColors: Palette = {
   app: '#F2F3F4', surface: '#FFFFFF', card: '#FFFFFF', surfaceAlt: '#E8EAED', surfacePressed: '#DBDFE3',
   text: '#1A1C1F', muted: '#474B52', subtle: '#5F646C',
   stroke: '#1A1C1F24', divider: '#1A1C1F18', edgeHighlight: '#1A1C1F24',
-  accent: '#1F6B49', accentPressed: '#185539', onAccent: '#FFFFFF',
+  accent: '#2B3038', accentPressed: '#14171B', onAccent: '#FFFFFF',
+  brand: '#25282D', brandPressed: '#3A3E45', onBrand: '#FFFFFF',
   income: '#1F6B49', danger: '#A43A30', dangerPressed: '#872C23', success: '#1F6B49', warning: '#7A5410',
   foil: '#4A5665',
-  greenSoft: '#1F6B4914', incomeSoft: '#1F6B4914', redSoft: '#A43A3014', amberSoft: '#7A541014',
+  greenSoft: '#2B303814', incomeSoft: '#1F6B4914', redSoft: '#A43A3014', amberSoft: '#7A541014',
   neutralSoft: '#1A1C1F0D', ripple: '#1A1C1F14', rippleOnAccent: '#FFFFFF26',
 };
 const lightSemantic = {

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { View } from "react-native";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import { format, isSameDay, parseISO, subDays } from "date-fns";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -186,13 +186,13 @@ export function TransactionRow({
           onSwipeableClose={() => {
             swiped.current = false;
           }}
-          overshootRight={false}
+          overshootFriction={6}
           rightThreshold={36}
-          renderRightActions={() => (
-            <View style={{ flexDirection: "row" }}>
+          renderRightActions={(_progress, drag) => (
+            <SwipeActions drag={drag}>
               <SwipeAction icon="copy-outline" label={`Duplicate ${primary}`} color={tokens.colors.text} background={tokens.colors.surfaceAlt} onPress={() => { swipe.current?.close?.(); onDuplicate(); }} />
               <SwipeAction icon="trash-outline" label={`Delete ${primary}`} color={tokens.colors.danger} background={tokens.colors.redSoft} onPress={onDelete} />
-            </View>
+            </SwipeActions>
           )}
         >
           <View style={{ backgroundColor: tokens.colors.app }}>{row}</View>
@@ -207,6 +207,19 @@ export function TransactionRow({
   );
 }
 
+const ACTIONS_WIDTH = 136;
+
+/** Fills the gap behind the row: the buttons stretch when it is pulled past them. */
+function SwipeActions({ drag, children }: { drag?: SharedValue<number>; children: ReactNode }) {
+  const stretch = useAnimatedStyle(() => ({ width: Math.max(ACTIONS_WIDTH, -(drag?.value ?? 0)) }));
+  return (
+    // The outer width is fixed because the swipe measures it to decide where to rest.
+    <View style={{ width: ACTIONS_WIDTH }}>
+      <Animated.View style={[{ position: "absolute", top: 0, right: 0, bottom: 0, flexDirection: "row" }, stretch]}>{children}</Animated.View>
+    </View>
+  );
+}
+
 function SwipeAction({ icon, label, color, background, onPress }: { icon: IconName; label: string; color: string; background: string; onPress: () => void }) {
   return (
     <HapticPressable
@@ -214,7 +227,7 @@ function SwipeAction({ icon, label, color, background, onPress }: { icon: IconNa
       pressScale={1}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={{ width: 68, height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: background }}
+      style={{ flex: 1, height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: background }}
     >
       <Icon name={icon} color={color} />
     </HapticPressable>

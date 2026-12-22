@@ -224,6 +224,7 @@ function EditTransactionModal() {
                 <NumericKeypad
                   onPress={(key) => onKey(key as Key)}
                   onDelete={() => onKey("back")}
+                  onClear={() => setAmount("0")}
                   decimalAllowed={fractionDigits > 0}
                 />
               </View>

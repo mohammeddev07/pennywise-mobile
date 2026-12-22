@@ -19,7 +19,7 @@ export const DISPLAY_NAME_MAX = 40;
 type State = {
   appearance: "system" | "light" | "dark";
   setAppearance: (value: "system" | "light" | "dark") => void;
-  /** Greeting name. Device-local until the backend profile has a name field. */
+  /** Shown on Profile. Device-local until the backend profile has a name field. */
   displayName: string;
   setDisplayName: (value: string) => void;
   /** Seeds the generated avatar; re-rolled by tapping it. */

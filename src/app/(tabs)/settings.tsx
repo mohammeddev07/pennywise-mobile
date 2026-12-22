@@ -9,9 +9,9 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { alertCompat } from "@/shared/ui/utils/confirm";
 import { tokens } from "@/shared/ui/theme/tokens";
 import { AppText } from "@/shared/ui/components/AppText";
-import { Button } from "@/shared/ui/components/Button";
-import { Card } from "@/shared/ui/components/Card";
 import { EmptyState } from "@/shared/ui/components/EmptyState";
+import { OriginMenu } from "@/shared/ui/components/OriginMenu";
+import { SectionHeader } from "@/shared/ui/components/SectionHeader";
 import { ScreenHeader } from "@/shared/ui/components/ScreenHeader";
 import { SettingsRow } from "@/shared/ui/components/SettingsRow";
 import { Skeleton } from "@/shared/ui/components/Skeleton";
@@ -24,33 +24,18 @@ import { useAppUpdates } from "@/features/app-updates/useAppUpdates";
 import { useUndoToastStore } from "@/shared/ui/state/useUndoToastStore";
 import { useExportToastStore } from "@/shared/ui/state/useExportToastStore";
 import { exportTransactionsToDevice, ExportCancelledError, MockModeUnsupportedError } from "@/shared/utils/exportFile";
-import { Icon } from "@/shared/ui/components/Icon";
 import { Avatar } from "@/shared/ui/components/Avatar";
 import { AppearanceSetting } from "@/features/settings/ui/AppearanceSetting";
-import { DisplayNameSetting } from "@/features/settings/ui/DisplayNameSetting";
+import { ProfileName } from "@/features/settings/ui/ProfileName";
 import { ConnectGoogleRow } from "@/features/auth/ui/ConnectGoogleRow";
 import { googleSignInAvailable } from "@/features/auth/google";
-import { SUPPORT_EMAIL } from "@/features/support/constants";
 
-/** A titled group of settings rows, separated by hairlines. */
-function SettingsGroup({ title, children }: { title: string; children: React.ReactNode }) {
-  const items = React.Children.toArray(children);
-
+/** Settings rows on the page, under an optional heading. */
+function SettingsGroup({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <View style={{ marginTop: tokens.space[6] }}>
-      <AppText variant="base" weight="semibold" accessibilityRole="header" style={{ marginBottom: tokens.space[3] }}>
-        {title}
-      </AppText>
-      <Card variant="surface" padding={0} style={{ overflow: "hidden", borderRadius: tokens.radii.lg }}>
-        {items.map((child, index) => (
-          <View key={index}>
-            {child}
-            {index !== items.length - 1 ? (
-              <View style={{ height: 1, marginLeft: 60, backgroundColor: tokens.colors.divider }} />
-            ) : null}
-          </View>
-        ))}
-      </Card>
+    <View style={{ marginTop: title ? tokens.space[7] : tokens.space[2] }}>
+      {title ? <SectionHeader title={title} /> : null}
+      {children}
     </View>
   );
 }
@@ -75,7 +60,6 @@ function ProfileScreen() {
   const selectedBookId = useBooksStore((s) => s.selectedBookId);
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const displayName = useSettingsStore((s) => s.displayName);
   const avatarSeed = useSettingsStore((s) => s.avatarSeed);
   const shuffleAvatar = useSettingsStore((s) => s.shuffleAvatar);
   const showError = useUndoToastStore((s) => s.showError);
@@ -235,57 +219,43 @@ function ProfileScreen() {
               <Avatar seed={avatarSeed} size={64} onShuffle={shuffleAvatar} />
 
               <View style={{ flex: 1 }}>
-                <AppText variant="xl" weight="semibold" numberOfLines={1}>
-                  {displayName || "Your account"}
-                </AppText>
-                <AppText variant="sm" tone="muted" numberOfLines={2} selectable style={{ marginTop: tokens.space[1] }}>
+                <ProfileName />
+                <AppText variant="sm" tone="muted" numberOfLines={2} selectable>
                   {email}
                 </AppText>
               </View>
             </View>
 
-            <SettingsGroup title="Account & preferences">
-              <DisplayNameSetting />
+            <SettingsGroup>
               <AppearanceSetting />
+              <SettingsRow icon="bar-chart-outline" label="Categories and budgets" onPress={() => router.push("/(tabs)/categories")} />
+              <SettingsRow
+                icon="time-outline"
+                label="Repeating payments"
+                value={repeats.length ? String(repeats.length) : undefined}
+                onPress={() => router.push("/(tabs)/analytics")}
+              />
+              <OriginMenu
+                trigger={(open) => (
+                  <SettingsRow icon="swap-vertical" label="Import and export" value={isExporting ? "Exporting..." : undefined} onPress={isExporting ? undefined : open} />
+                )}
+                items={[
+                  { label: "Import from Excel", icon: "download-outline", onPress: () => router.push("/modals/import-transactions") },
+                  { label: `Export ${selectedBook?.name ?? "this book"} to Excel`, icon: "cloud-upload-outline", onPress: () => void onExport() },
+                ]}
+              />
               {googleSignInAvailable ? <ConnectGoogleRow /> : null}
             </SettingsGroup>
 
             <View onLayout={(event) => setBooksSectionY(event.nativeEvent.layout.y)}>
               <BookManagement onDrag={setDraggingBook} />
             </View>
-
-            <SettingsGroup title="Your data">
-              <SettingsRow
-                icon="grid-outline"
-                label="Categories & budgets"
-                value="Organize this book"
-                onPress={() => router.push("/(tabs)/categories")}
-              />
-              <SettingsRow
-                icon="time-outline"
-                label="Repeating payments"
-                value={repeats.length === 0 ? "None found yet" : `${repeats.length} tracked`}
-                onPress={() => router.push("/(tabs)/analytics")}
-              />
-              <SettingsRow
-                icon="download-outline"
-                label="Import transactions"
-                value="From an .xlsx file"
-                onPress={() => router.push("/modals/import-transactions")}
-              />
-              <SettingsRow
-                icon="cloud-upload-outline"
-                label="Export transactions"
-                value={isExporting ? "Exporting..." : `Save ${selectedBook?.name ?? "this book"} as .xlsx`}
-                onPress={isExporting ? undefined : onExport}
-              />
-            </SettingsGroup>
           </>
         )}
 
         {/* Help remains reachable while account data is loading. */}
-        <SettingsGroup title="Help & app">
-          <SettingsRow icon="mail-outline" label="Contact support" value={SUPPORT_EMAIL.replace("@", "@\u200b")} valueLines={2} onPress={() => router.push("/modals/contact-support")} />
+        <SettingsGroup title="Help">
+          <SettingsRow icon="mail-outline" label="Contact support" onPress={() => router.push("/modals/contact-support")} />
           <SettingsRow
             icon="tips-and-updates"
             label="Check for updates"
@@ -295,15 +265,15 @@ function ProfileScreen() {
                 : updateStatus === "downloading"
                   ? "Downloading..."
                   : updateStatus === "available"
-                    ? (updateError ? "Restart failed - tap to retry" : "Update ready - tap to restart")
+                    ? (updateError ? "Retry restart" : "Restart to update")
                     : updateStatus === "restarting"
                       ? "Restarting..."
                       : updateStatus === "unavailable"
-                        ? "Updates unavailable in this build"
+                        ? "Unavailable"
                         : updateStatus === "up-to-date"
-                          ? "You're up to date"
+                          ? "Up to date"
                           : updateStatus === "error"
-                            ? "Couldn't check right now"
+                            ? "Couldn't check"
                             : undefined
             }
             onPress={
@@ -321,24 +291,19 @@ function ProfileScreen() {
           <AppText
             variant="sm"
             tone={updateError ? "danger" : "muted"}
-            style={{ marginTop: tokens.space[2], paddingHorizontal: tokens.space[2] }}
+            style={{ marginVertical: tokens.space[2] }}
           >
             {updateError ?? "In-app updates aren't available in this build. Install the latest release to update the app."}
           </AppText>
         ) : null}
 
-        {/* Sign out sits apart from ordinary settings, and reads destructive. */}
-        <View style={{ marginTop: tokens.space[5], alignItems: "center" }}>
-          <Button
-            label={isSigningOut ? "Signing out…" : "Sign out"}
-            variant="ghost"
-            onPress={onLogout}
-            loading={isSigningOut}
-            size="md"
-            style={{ width: "auto", paddingHorizontal: tokens.space[5] }}
-            leftIcon={<Icon name="log-out-outline" size={tokens.icon.row} color={tokens.colors.danger} />}
-          />
-        </View>
+        <SettingsRow
+          icon="log-out-outline"
+          label={isSigningOut ? "Signing out..." : "Sign out"}
+          tone="danger"
+          right={<View />}
+          onPress={isSigningOut ? undefined : onLogout}
+        />
       </ScrollView>
     </View>
   );

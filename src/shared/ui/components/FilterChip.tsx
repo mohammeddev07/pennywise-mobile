@@ -9,6 +9,7 @@ import {
 
 import { AppText } from "@/shared/ui/components/AppText";
 import { HapticPressable } from "@/shared/ui/components/HapticPressable";
+import { withAlpha } from "@/shared/ui/theme/color";
 import { tokens } from "@/shared/ui/theme/tokens";
 import { Icon } from "./Icon";
 
@@ -30,7 +31,7 @@ export function FilterChip({
   icon,
   onLongPress,
   clearable,
-  /** `accent` selects in brand green; `income`/`expense` select semantically. */
+  /** `accent` selects in platinum; `income`/`expense` select semantically. */
   tone = "accent",
   role = "filter",
   style,
@@ -63,11 +64,16 @@ export function FilterChip({
         ? tokens.semantic.expense
         : tokens.colors.accent;
 
+  // Read here, not in the worklet: that keeps a copy of `tokens` from the first
+  // theme it ran in, which left dark chips on a light screen.
+  const fill = [tokens.colors.surface, withAlpha(selectedColor, 0.1)];
+  const edge = [tokens.colors.stroke, withAlpha(selectedColor, 0.4)];
+
   // Selected fill/border cross-fade rather than snap, so switching a filter
   // reads as a quick shift in emphasis instead of a hard toggle.
   const colorStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(focus.value, [0, 1], [`${tokens.colors.surface}`, `${selectedColor}1A`]),
-    borderColor: interpolateColor(focus.value, [0, 1], [tokens.colors.stroke, `${selectedColor}66`]),
+    backgroundColor: interpolateColor(focus.value, [0, 1], fill),
+    borderColor: interpolateColor(focus.value, [0, 1], edge),
   }));
 
   return (

@@ -188,6 +188,7 @@ function AddTransactionAmount() {
               <NumericKeypad
                 onPress={(key) => setAmount(applyAmountKey(amount, key as Key, fractionDigits))}
                 onDelete={() => setAmount(applyAmountKey(amount, "back", fractionDigits))}
+                onClear={() => setAmount("0")}
                 decimalAllowed={fractionDigits > 0}
                 disabled={!selectedBook}
               />

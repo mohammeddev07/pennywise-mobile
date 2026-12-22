@@ -53,9 +53,8 @@ export function BookStylePicker({
                 height: 40,
                 borderRadius: 20,
                 borderWidth: 2,
-                borderColor: color === key ? "#00C805" : "transparent",
+                borderColor: color === key ? tokens.colors.accent : "transparent",
                 padding: 2,
-                backgroundColor: "#0B0D0F",
               }}
             >
               <View
@@ -89,7 +88,7 @@ export function BookStylePicker({
               alignItems: "center",
               justifyContent: "center",
               borderWidth: 2,
-              borderColor: key === icon ? "#00C805" : tokens.colors.stroke,
+              borderColor: key === icon ? tokens.colors.accent : tokens.colors.stroke,
               backgroundColor: tokens.colors.surface,
             }}
           >

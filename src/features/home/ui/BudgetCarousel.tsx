@@ -19,7 +19,7 @@ export type BudgetItem = { categoryId: string; categoryName: string; spentMinor:
 
 const GAP = 12;
 
-/** Neighbours sit slightly back, and the row leans with the speed of the swipe. */
+/** Neighbours sit slightly back and out of focus, and the row leans with the speed of the swipe. */
 export function BudgetCarousel({ items, money, inset }: { items: BudgetItem[]; money: (minor: number) => string; inset: number }) {
   const { width } = useWindowDimensions();
   const card = Math.min(280, Math.round(width * 0.66));
@@ -63,6 +63,7 @@ function BudgetCard({ item, index, width, x, tilt, money }: { item: BudgetItem; 
     if (reduceMotion) return {};
     const away = x.value / (width + GAP) - index;
     return {
+      filter: [{ blur: interpolate(Math.abs(away), [0.15, 1], [0, 2], Extrapolation.CLAMP) }],
       opacity: interpolate(away, [-1, 0, 1], [0.7, 1, 0.5], Extrapolation.CLAMP),
       transform: [
         { perspective: 700 },

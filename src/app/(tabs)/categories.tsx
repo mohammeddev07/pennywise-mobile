@@ -15,10 +15,9 @@ import { useSettingsStore } from "@/features/settings/store";
 import { AppText } from "@/shared/ui/components/AppText";
 import { MoneyAmount } from "@/shared/ui/components/MoneyAmount";
 import { FormField } from "@/shared/ui/components/FormField";
-import { Card } from "@/shared/ui/components/Card";
 import { EmptyState } from "@/shared/ui/components/EmptyState";
 import { Skeleton } from "@/shared/ui/components/Skeleton";
-import { RingProgress } from "@/shared/ui/components/RingProgress";
+import { LinkButton } from "@/shared/ui/components/Button";
 import { IconButton } from "@/shared/ui/components/IconButton";
 import { ScreenHeader } from "@/shared/ui/components/ScreenHeader";
 import { Container, useScreenPaddingX, useTabBarClearance } from "@/shared/ui/components/Screen";
@@ -44,143 +43,67 @@ type CategoryTile = {
   isGhost?: boolean;
 };
 
-function Tile({ item, currency }: { item: CategoryTile; currency: CurrencyCode }) {
+/** One category on a line: what it is, how it stands against its budget, and the way to change either. */
+function CategoryRow({ item, currency }: { item: CategoryTile; currency: CurrencyCode }) {
+  const money = (minor: number) => formatCurrency(minor, currency, 0);
   const canBudget = item.type === "EXPENSE";
-  const spendingKnown = item.spentCents !== null;
-  const spentCents = item.spentCents ?? 0;
-  const remaining = item.budgetCents - spentCents;
-  const hasBudget = item.budgetCents > 0;
-  const over = hasBudget && remaining < 0;
-  const progress = hasBudget && spendingKnown ? Math.min(1, spentCents / Math.max(1, item.budgetCents)) : 0;
+  const hasBudget = canBudget && item.budgetCents > 0;
+  const spent = item.spentCents;
+  const over = hasBudget && spent !== null && spent > item.budgetCents;
+  const detail = !canBudget
+    ? "Income"
+    : spent === null
+      ? "Spending unavailable"
+      : hasBudget
+        ? `${money(spent)} of ${money(item.budgetCents)}`
+        : `${money(spent)} spent`;
 
   return (
-    <Card variant="card" className="min-h-[178px] overflow-hidden">
-      <HapticPressable
-        onPress={() =>
-          item.isGhost
-            ? router.push("/modals/category-editor")
-            : router.push({
-                pathname: "/modals/category-editor",
-                params: { id: item.categoryId },
-              })
-        }
-        haptic="none"
-        pressScale={0.99}
-        pressOpacity={0.92}
-        style={{ paddingBottom: tokens.space[1] }}
-        android_ripple={{ color: tokens.colors.ripple }}
-      >
-        <View className="flex-row items-center justify-between">
-          <View
-            className="h-10 w-10 items-center justify-center rounded-full border border-stroke"
-            style={{ backgroundColor: `${item.color}26` }}
-          >
-            <Icon name={item.icon as any} size={18} color={item.color} />
-          </View>
-
-          <Icon name="create-outline" size={18} color={tokens.colors.muted} />
-        </View>
-
-        <AppText variant="base" className="mt-4" weight="semibold" numberOfLines={1}>
-          {item.name}
-        </AppText>
-
-        {!canBudget ? (
-          <AppText variant="sm" tone="muted" className="mt-3">
-            Income category
-          </AppText>
-        ) : (
-          <>
-            {spendingKnown ? (
-              <View className="mt-1 flex-row items-baseline" style={{ gap: tokens.space[1] }}>
-                <MoneyAmount
-                  value={formatCurrency(spentCents, currency, 0)}
-                  tone="neutral"
-                  size="sm"
-                  weight="semibold"
-                  color={tokens.colors.muted}
-                />
-                <AppText variant="sm" tone="muted">
-                  spent
-                </AppText>
-              </View>
-            ) : (
-              <AppText variant="sm" tone="muted" className="mt-1">
-                Spending unavailable
-              </AppText>
-            )}
-
-            <View className="mt-4 h-1 rounded-full bg-stroke overflow-hidden">
-              <View
-                className="h-1 rounded-full"
-                style={{
-                  width: `${Math.round(progress * 100)}%`,
-                  backgroundColor: over ? tokens.colors.danger : tokens.colors.accent,
-                }}
-              />
-            </View>
-
-            {hasBudget && spendingKnown ? (
-              <View className="mt-3 flex-row items-baseline" style={{ gap: tokens.space[1] }}>
-                <MoneyAmount
-                  value={formatCurrency(Math.abs(remaining), currency, 0)}
-                  tone="neutral"
-                  size="sm"
-                  weight="bold"
-                  color={over ? tokens.colors.danger : tokens.colors.accent}
-                />
-                <AppText
-                  variant="sm"
-                  style={{ color: over ? tokens.colors.danger : tokens.colors.accent }}
-                >
-                  {over ? "over" : "left"}
-                </AppText>
-              </View>
-            ) : hasBudget ? (
-              <View className="mt-3 flex-row items-baseline" style={{ gap: tokens.space[1] }}>
-                <MoneyAmount
-                  value={formatCurrency(item.budgetCents, currency, 0)}
-                  tone="neutral"
-                  size="sm"
-                  weight="semibold"
-                  color={tokens.colors.muted}
-                />
-                <AppText variant="sm" tone="muted">
-                  budget
-                </AppText>
-              </View>
-            ) : (
-              <AppText variant="sm" tone="muted" className="mt-3">
-                No budget set
-              </AppText>
-            )}
-          </>
-        )}
-      </HapticPressable>
-
-      {canBudget ? (
+    <View style={{ borderBottomWidth: 1, borderBottomColor: tokens.colors.divider }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space[3] }}>
         <HapticPressable
-          onPress={() => router.push({ pathname: "/modals/budget-editor", params: { categoryId: item.categoryId } })}
-          haptic="none"
-          pressScale={0.98}
-          style={{
-            marginTop: tokens.space[2],
-            marginLeft: -tokens.space[3],
-            minHeight: tokens.layout.minTap,
-            paddingHorizontal: tokens.space[3],
-            borderRadius: tokens.radii.pill,
-            flexDirection: "row",
-            alignItems: "center",
-            alignSelf: "flex-start",
-          }}
-          android_ripple={{ color: tokens.colors.ripple }}
+          accessibilityRole="button"
+          accessibilityLabel={`${item.name}, ${detail}`}
+          onPress={() =>
+            item.isGhost
+              ? router.push("/modals/category-editor")
+              : router.push({ pathname: "/modals/category-editor", params: { id: item.categoryId } })
+          }
+          pressScale={0.995}
+          style={{ flex: 1, minHeight: 68, flexDirection: "row", alignItems: "center", gap: tokens.space[4] }}
         >
-          <AppText variant="sm" className="text-accent" weight="semibold">
-            {hasBudget ? "Edit budget" : "Set budget"}
-          </AppText>
+          <Icon name={item.icon as any} size={tokens.icon.nav} color={tokens.colors.muted} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText weight="medium" numberOfLines={1}>
+              {item.name}
+            </AppText>
+            <AppText variant="sm" tone={over ? "danger" : "muted"} numberOfLines={1} style={{ marginTop: 2 }}>
+              {detail}
+            </AppText>
+          </View>
+          {canBudget ? null : <Icon name="chevron-forward" color={tokens.colors.muted} />}
         </HapticPressable>
-      ) : null}
-    </Card>
+        {canBudget ? (
+          <LinkButton
+            label={hasBudget ? "Edit budget" : "Set budget"}
+            tone={hasBudget ? "muted" : "accent"}
+            accessibilityLabel={`${hasBudget ? "Edit" : "Set"} ${item.name} budget`}
+            onPress={() => router.push({ pathname: "/modals/budget-editor", params: { categoryId: item.categoryId } })}
+          />
+        ) : null}
+      </View>
+      {hasBudget && spent !== null ? <Meter progress={spent / item.budgetCents} over={over} style={{ marginBottom: tokens.space[4] }} /> : null}
+    </View>
+  );
+}
+
+function Meter({ progress, over, style }: { progress: number; over?: boolean; style?: object }) {
+  return (
+    <View style={[{ height: 3, borderRadius: 2, backgroundColor: tokens.colors.neutralSoft }, style]}>
+      <View
+        style={{ width: `${Math.round(Math.min(1, progress) * 100)}%`, height: 3, borderRadius: 2, backgroundColor: over ? tokens.colors.danger : tokens.colors.foil }}
+      />
+    </View>
   );
 }
 
@@ -323,13 +246,11 @@ function CategoriesScreen() {
     return filtered.sort((a, b) => a.name.localeCompare(b.name));
   }, [budgets, categories, month, query, selectedBookId, summaryQuery.data]);
 
-  const GUTTER = 8;
-  const HALF = GUTTER / 2;
   const totalBudgetCents = budgets
     .filter((budget) => budget.bookId === selectedBookId && budget.month === month)
     .reduce((sum, budget) => sum + budget.amountMinor, 0);
   const totalSpentCents = summaryQuery.data?.expenseTotalMinor ?? null;
-  const remainingCents = totalSpentCents === null ? null : Math.max(0, totalBudgetCents - totalSpentCents);
+  const remainingCents = totalSpentCents === null ? null : totalBudgetCents - totalSpentCents;
   const budgetProgress = totalSpentCents !== null && totalBudgetCents > 0 ? totalSpentCents / totalBudgetCents : 0;
 
   return (
@@ -355,90 +276,22 @@ function CategoriesScreen() {
             }
           />
 
-          <Card className="mt-6">
-            <View className="flex-row items-center justify-between">
-              <View className="flex-1 pr-4">
-                <AppText variant="xs" tone="muted" className="uppercase">
-                  Total monthly budget
+          <View style={{ marginTop: tokens.space[6] }}>
+            <AppText variant="sm" tone="muted">
+              Budget this month
+            </AppText>
+            <MoneyAmount value={formatCurrency(totalBudgetCents, currency)} tone="neutral" size="amount" style={{ marginTop: tokens.space[1] }} />
+            {totalSpentCents === null || remainingCents === null ? (
+              summaryQuery.isError ? <LinkButton label="Retry monthly totals" onPress={() => void summaryQuery.refetch()} /> : null
+            ) : (
+              <>
+                <Meter progress={budgetProgress} over={budgetProgress > 1} style={{ marginTop: tokens.space[4] }} />
+                <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[2] }}>
+                  {formatCurrency(totalSpentCents, currency)} spent, {formatCurrency(Math.abs(remainingCents), currency)} {remainingCents < 0 ? "over" : "left"}
                 </AppText>
-                <MoneyAmount
-                  value={formatCurrency(totalBudgetCents, currency)}
-                  tone="neutral"
-                  size="2xl"
-                  style={{ marginTop: tokens.space[3] }}
-                />
-                <View className="mt-3 flex-row items-center">
-                  <Icon name="calendar-outline" size={16} color={tokens.colors.accent} />
-                  <AppText variant="sm" tone="muted" className="ml-2">
-                    This month
-                  </AppText>
-                </View>
-              </View>
-              <View className="items-center">
-                <RingProgress progress={budgetProgress} color={tokens.colors.accent} />
-                <AppText variant="lg" weight="bold" style={{ marginTop: -58 }}>
-                  {totalSpentCents === null ? "N/A" : `${Math.round(Math.min(1, budgetProgress) * 100)}%`}
-                </AppText>
-                <AppText variant="caption" tone="muted" style={{ marginTop: 36 }}>
-                  Used
-                </AppText>
-              </View>
-            </View>
-            <View className="mt-5 flex-row" style={{ gap: 12 }}>
-              <View className="flex-1 rounded-lg border border-stroke bg-surfaceAlt p-3">
-                <AppText variant="caption" tone="muted">Spent</AppText>
-                {totalSpentCents === null ? (
-                  <AppText variant="base" className="mt-1" weight="bold">
-                    Unavailable
-                  </AppText>
-                ) : (
-                  <MoneyAmount
-                    value={formatCurrency(totalSpentCents, currency)}
-                    tone="neutral"
-                    size="base"
-                    style={{ marginTop: tokens.space[1] }}
-                  />
-                )}
-              </View>
-              <View className="flex-1 rounded-lg border border-stroke bg-surfaceAlt p-3">
-                <AppText variant="caption" tone="muted">Remaining</AppText>
-                {remainingCents === null ? (
-                  <AppText variant="base" className="mt-1" weight="bold" style={{ color: tokens.colors.accent }}>
-                    Unavailable
-                  </AppText>
-                ) : (
-                  <MoneyAmount
-                    value={formatCurrency(remainingCents, currency)}
-                    tone="neutral"
-                    size="base"
-                    color={tokens.colors.accent}
-                    style={{ marginTop: tokens.space[1] }}
-                  />
-                )}
-              </View>
-            </View>
-            {summaryQuery.isError ? (
-              <HapticPressable
-                onPress={() => {
-                  void summaryQuery.refetch();
-                }}
-                haptic="none"
-                style={{
-                  marginTop: tokens.space[4],
-                  minHeight: tokens.layout.minTap,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderRadius: tokens.radii.pill,
-                  borderWidth: 1,
-                  borderColor: tokens.colors.stroke,
-                }}
-              >
-                <AppText variant="sm" tone="muted">
-                  Retry monthly totals
-                </AppText>
-              </HapticPressable>
-            ) : null}
-          </Card>
+              </>
+            )}
+          </View>
 
           <FormField
             value={query}
@@ -464,23 +317,10 @@ function CategoriesScreen() {
               />
             </View>
           ) : !hydrated ? (
-            <View className="pt-2">
-              <View className="flex-row" style={{ gap: GUTTER }}>
-                <View style={{ flex: 1 }}>
-                  <Skeleton height={200} borderRadius={20} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Skeleton height={200} borderRadius={20} />
-                </View>
-              </View>
-              <View className="mt-2 flex-row" style={{ gap: GUTTER }}>
-                <View style={{ flex: 1 }}>
-                  <Skeleton height={200} borderRadius={20} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Skeleton height={200} borderRadius={20} />
-                </View>
-              </View>
+            <View style={{ gap: tokens.space[3] }}>
+              <Skeleton height={68} />
+              <Skeleton height={68} />
+              <Skeleton height={68} />
             </View>
           ) : tiles.length === 0 ? (
             <View className="flex-1 justify-center">
@@ -500,24 +340,7 @@ function CategoriesScreen() {
             <FlashList
               data={tiles}
               keyExtractor={(item) => item.id}
-              numColumns={2}
-              renderItem={({ item, index }) => {
-                const isLeft = index % 2 === 0;
-
-                return (
-                  <View
-                    style={{
-                      flex: 1,
-                      paddingLeft: isLeft ? 0 : HALF,
-                      paddingRight: isLeft ? HALF : 0,
-                      paddingBottom: GUTTER,
-                      paddingTop: 8,
-                    }}
-                  >
-                      <Tile item={item} currency={currency as CurrencyCode} />
-                  </View>
-                );
-              }}
+              renderItem={({ item }) => <CategoryRow item={item} currency={currency as CurrencyCode} />}
               contentContainerStyle={{ paddingBottom: tabClearance, paddingTop: 4 }}
               showsVerticalScrollIndicator={false}
             />

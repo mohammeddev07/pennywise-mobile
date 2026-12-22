@@ -1,12 +1,12 @@
 import { CategoryDonut } from "@/shared/ui/components/CategoryDonut";
 import { withBookScope } from "@/features/books/ui/BookScope";
-import { BookSwitcherPill } from "@/features/books/ui/BookSwitcherPill";
 import { useEffect, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 import { tokens } from "@/shared/ui/theme/tokens";
+import { withAlpha } from "@/shared/ui/theme/color";
 import { useCategoriesStore } from "@/features/categories/store";
 import { useBooksStore } from "@/features/books/store";
 import { useBookCurrency } from "@/features/books/useBookCurrency";
@@ -27,7 +27,7 @@ import { DrillBreadcrumb } from "@/features/transactions/ui/DrillBreadcrumb";
 import type { CategoryTotal, TransactionType } from "@/shared/types/transactionQuery";
 import { AppText } from "@/shared/ui/components/AppText";
 import { BreakdownRow } from "@/shared/ui/components/BreakdownRow";
-import { Card } from "@/shared/ui/components/Card";
+import { Icon } from "@/shared/ui/components/Icon";
 import { EmptyState } from "@/shared/ui/components/EmptyState";
 import { FilterChip } from "@/shared/ui/components/FilterChip";
 import { LinkButton } from "@/shared/ui/components/Button";
@@ -130,6 +130,8 @@ function AnalyticsScreen() {
   const money = (minor: number, digits?: number) => formatCurrency(minor, currency, digits);
 
   const rows = useMemo(() => (analysis ? categoryRows(analysis, type) : []), [analysis, type]);
+  // Biggest share is full platinum; the rest step back, in the ring and in the bars alike.
+  const shade = (rank: number) => withAlpha(tokens.colors.foil, rows.length > 1 ? 1 - (rank / (rows.length - 1)) * 0.6 : 1);
   const selectedCategory = rows.find((r) => r.categoryId === categoryId) ?? null;
   const points = useMemo(() => (analysis ? series(analysis, type, selectedCategory?.categoryId ?? null) : []), [analysis, type, selectedCategory]);
   const selectedIndex = bucketKey ? points.findIndex((p) => p.key === bucketKey) : -1;
@@ -216,7 +218,6 @@ function AnalyticsScreen() {
           title="Review"
           right={<LinkButton label={view === "review" ? "Trends" : "This period"} onPress={() => setView(view === "review" ? "trends" : "review")} />}
         />
-        <BookSwitcherPill />
         {view === "review" ? <ReviewPanel /> : <>
         <DrillBreadcrumb scope={filters.scope} />
 
@@ -345,10 +346,9 @@ function AnalyticsScreen() {
             </View>
 
             {/* Trend */}
-            <Card variant="surface" padding={16} style={{ marginTop: tokens.space[6], opacity: updating ? 0.6 : 1 }}>
+            <View style={{ marginTop: tokens.space[7], opacity: updating ? 0.6 : 1 }}>
               <SectionHeader
                 title={`${type === "EXPENSE" ? "Spending" : "Income"} by ${bucket === "MONTH" ? "month" : "year"}`}
-                variant="title"
                 action={
                   <AppText variant="sm" tone="muted" numberOfLines={1}>
                     {selectedCategory?.categoryName ?? "All categories"}
@@ -435,20 +435,19 @@ function AnalyticsScreen() {
                   </AppText>
                 </View>
               ) : null}
-            </Card>
+            </View>
 
             {/* Every category, biggest first. Selecting one plots it; its own action opens the rows. */}
-            <Card variant="surface" padding={16} style={{ marginTop: tokens.space[4], opacity: updating ? 0.6 : 1 }}>
+            <View style={{ marginTop: tokens.space[7], opacity: updating ? 0.6 : 1 }}>
               <SectionHeader
                 title={type === "EXPENSE" ? "Where it went" : "Where it came from"}
-                variant="title"
                 action={
                   <AppText variant="sm" tone="muted">
                     {money(total)}
                   </AppText>
                 }
               />
-              <CategoryDonut label={type === "EXPENSE" ? "Spending" : "Income"} entries={rows.map(row => ({ id: row.categoryId, name: row.categoryName, amount: row.totalMinor, color: categoryMeta.get(row.categoryId)?.color ?? tokens.colors.accent }))} />
+              <CategoryDonut label={type === "EXPENSE" ? "Spending" : "Income"} entries={rows.map(row => ({ id: row.categoryId, name: row.categoryName, amount: row.totalMinor, color: shade(rows.indexOf(row)) }))} />
               {rows.length > 0 ? (
                 <AppText variant="caption" tone="subtle">
                   Tap a category to plot it above, then open its transactions.
@@ -468,7 +467,7 @@ function AnalyticsScreen() {
                         key={`${row.categoryId}|${row.type}`}
                         name={row.categoryName}
                         icon={meta?.icon}
-                        color={meta?.color ?? tokens.colors.accent}
+                        color={shade(rows.indexOf(row))}
                         amount={money(row.totalMinor)}
                         count={row.count}
                         share={total > 0 ? row.totalMinor / total : null}
@@ -485,7 +484,7 @@ function AnalyticsScreen() {
                   })}
                 </View>
               )}
-            </Card>
+            </View>
 
             {largestExpense ? (
               <HapticPressable
@@ -498,17 +497,25 @@ function AnalyticsScreen() {
                     params: { id: largestExpense.id, bookId: largestExpense.bookId },
                   })
                 }
-                style={{ marginTop: tokens.space[4] }}
+                style={{
+                  marginTop: tokens.space[7],
+                  minHeight: 72,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: tokens.space[3],
+                  borderTopWidth: 1,
+                  borderBottomWidth: 1,
+                  borderColor: tokens.colors.divider,
+                }}
               >
-                <Card variant="surface" padding={16}>
-                  <MoneyAmount value={money(largestExpense.amountMinor)} tone="neutral" size="xl" />
-                  <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[1] }}>
-                    Largest expense · {largestExpense.title || "Untitled"}
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <AppText weight="medium">Largest expense</AppText>
+                  <AppText variant="sm" tone="muted" numberOfLines={1} style={{ marginTop: 2 }}>
+                    {largestExpense.title || "Untitled"}, {formatYmd(largestExpense.occurredOn)}
                   </AppText>
-                  <AppText variant="caption" tone="subtle" style={{ marginTop: tokens.space[1] }}>
-                    {formatYmd(largestExpense.occurredOn)}
-                  </AppText>
-                </Card>
+                </View>
+                <MoneyAmount value={money(largestExpense.amountMinor)} tone="neutral" />
+                <Icon name="chevron-forward" color={tokens.colors.muted} />
               </HapticPressable>
             ) : null}
           </>

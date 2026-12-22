@@ -22,16 +22,15 @@ export function CategoryDonut({ entries, label }: { entries: DonutEntry[]; label
       <Svg width={176} height={176} viewBox="0 0 176 176">
         {shares.map(entry => {
           const start = offset; offset += entry.share * circumference;
-          return <Circle key={entry.id} cx={88} cy={88} r={68} fill="none" stroke={entry.color} strokeWidth={24}
-            strokeDasharray={[entry.share * circumference, circumference]} strokeDashoffset={-start}
+          return <Circle key={entry.id} cx={88} cy={88} r={68} fill="none" stroke={entry.color} strokeWidth={10}
+            strokeDasharray={[Math.max(1, entry.share * circumference - (shares.length > 1 ? 3 : 0)), circumference]} strokeDashoffset={-start}
             rotation={-90} origin="88, 88" />;
         })}
       </Svg>
       <View pointerEvents="none" style={{ position: 'absolute', inset: 40, alignItems: 'center', justifyContent: 'center' }}>
-        <AppText variant="xl" weight="bold">{shares.length}</AppText>
+        <AppText variant="xl">{shares.length}</AppText>
         <AppText variant="caption" tone="muted">categories</AppText>
       </View>
     </View>
-    <AppText variant="caption" tone="muted" style={{ textAlign: 'center' }}>Share of {label.toLowerCase()}. Exact amounts and categories below.</AppText>
   </View>;
 }

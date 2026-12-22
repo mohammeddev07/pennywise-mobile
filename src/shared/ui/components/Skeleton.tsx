@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { View, type DimensionValue, type ViewStyle } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
+  Easing,
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
@@ -8,6 +10,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 
+import { withAlpha } from "@/shared/ui/theme/color";
 import { tokens } from "@/shared/ui/theme/tokens";
 
 type Props = {
@@ -25,13 +28,13 @@ function normalizeRadius(r?: number) {
 }
 
 export function Skeleton({ width = "100%", height, borderRadius = tokens.radii.md, style }: Props) {
-  const o = useSharedValue(0.35);
+  const sweep = useSharedValue(-1);
 
   useEffect(() => {
-    o.value = withRepeat(withTiming(1, { duration: 800 }), -1, true, undefined, ReduceMotion.System);
-  }, [o]);
+    sweep.value = withRepeat(withTiming(1, { duration: 1300, easing: Easing.inOut(Easing.quad) }), -1, false, undefined, ReduceMotion.System);
+  }, [sweep]);
 
-  const shimmer = useAnimatedStyle(() => ({ opacity: o.value }));
+  const shimmer = useAnimatedStyle(() => ({ transform: [{ translateX: `${sweep.value * 100}%` }] }));
 
   const r = normalizeRadius(borderRadius);
 
@@ -50,7 +53,14 @@ export function Skeleton({ width = "100%", height, borderRadius = tokens.radii.m
         style,
       ]}
     >
-      <Animated.View style={[{ flex: 1, backgroundColor: tokens.colors.surfaceAlt }, shimmer]} />
+      <Animated.View style={[{ flex: 1 }, shimmer]}>
+        <LinearGradient
+          colors={[withAlpha(tokens.colors.surfacePressed, 0), withAlpha(tokens.colors.surfacePressed, 0.7), withAlpha(tokens.colors.surfacePressed, 0)]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={{ flex: 1 }}
+        />
+      </Animated.View>
     </View>
   );
 }

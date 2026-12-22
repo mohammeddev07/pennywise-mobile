@@ -143,10 +143,11 @@ function StaticChar({
   fontSize: number;
   color: string;
   height: number;
-  width: number;
+  /** Left out for a currency symbol, whose own width decides. */
+  width?: number;
 }) {
   return (
-    <View style={{ height, width, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+    <View style={{ height, width, marginRight: width ? 0 : fontSize * 0.12, alignItems: "center", justifyContent: "center" }}>
       <Text
         style={{
           fontSize,
@@ -177,6 +178,9 @@ export const OdometerAmount = memo(function OdometerAmount({
   const majorHeight = Math.round(majorFontSize * 1.08);
   const minorHeight = Math.round(minorFontSize * 1.08);
 
+  // Boxes align at the bottom, so the smaller figures are lifted onto the large ones' baseline.
+  const lift = { marginBottom: Math.round((majorFontSize - minorFontSize) * 0.12) };
+
   const majorWidth = Math.round(majorFontSize * 0.60);
   const minorWidth = Math.round(minorFontSize * 0.60);
 
@@ -184,8 +188,8 @@ export const OdometerAmount = memo(function OdometerAmount({
     <View style={[{ flexDirection: "row", alignItems: "flex-end" }, style]}>
       {chars.map((ch, idx) => {
         const isAfterDot = dotIndex !== -1 && idx > dotIndex;
-        const isDotOrPrefix = ch === "." || ch === "$";
-        const useMinor = isAfterDot || isDotOrPrefix;
+        const isSymbol = !isDigit(ch) && ch !== "." && ch !== ",";
+        const useMinor = isAfterDot || isSymbol || ch === ".";
 
         const fontSize = useMinor ? minorFontSize : majorFontSize;
         const height = useMinor ? minorHeight : majorHeight;
@@ -193,7 +197,7 @@ export const OdometerAmount = memo(function OdometerAmount({
         const width =
           ch === "," ? Math.round((useMinor ? minorWidth : majorWidth) * 0.52)
           : ch === "." ? Math.round((useMinor ? minorWidth : majorWidth) * 0.44)
-          : ch === "$" ? Math.round(minorWidth * 0.75)
+          : isSymbol ? undefined
           : useMinor
             ? minorWidth
             : majorWidth;
@@ -203,13 +207,14 @@ export const OdometerAmount = memo(function OdometerAmount({
           return (
             <Animated.View
               key={`d_${idx}`}
+              style={useMinor ? lift : undefined}
               entering={FadeInDown.duration(140)}
               exiting={FadeOutUp.duration(140)}
             >
               <DigitWheel
                 digit={Number(ch)}
                 height={height}
-                width={width}
+                width={width ?? majorWidth}
                 fontSize={fontSize}
                 color={color}
                 showGuides={showGuides}
@@ -221,6 +226,7 @@ export const OdometerAmount = memo(function OdometerAmount({
         return (
           <Animated.View
             key={`s_${idx}`}
+            style={useMinor ? lift : undefined}
             entering={FadeInDown.duration(120)}
             exiting={FadeOutUp.duration(120)}
           >

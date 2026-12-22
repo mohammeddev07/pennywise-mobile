@@ -1,36 +1,54 @@
-import { useState } from 'react';
-import { useColorScheme, useWindowDimensions, View } from 'react-native';
-import { useSettingsStore } from '../store';
-import { useResolvedAppearance, type AppearancePreference } from '@/shared/ui/theme/appearance';
-import { darkTokens, lightColors, tokens } from '@/shared/ui/theme/tokens';
-import { useInkStore } from '@/shared/ui/state/useInkStore';
-import { BottomSheetModal, SheetCloseButton } from '@/shared/ui/components/BottomSheetModal';
-import { SettingsRow } from '@/shared/ui/components/SettingsRow';
-import { HapticPressable } from '@/shared/ui/components/HapticPressable';
-import { AppText } from '@/shared/ui/components/AppText';
-import { Icon } from '@/shared/ui/components/Icon';
-const options = [{ key: 'system', label: 'System', hint: 'Follow your device appearance' }, { key: 'light', label: 'Light', hint: 'Light surfaces and dark text' }, { key: 'dark', label: 'Dark', hint: 'Dark surfaces and light text' }] as const;
+import { useRef } from "react";
+import { Appearance, View } from "react-native";
+
+import { SegmentedControl } from "@/shared/ui/components/SegmentedControl";
+import { SettingsRow } from "@/shared/ui/components/SettingsRow";
+import { useInkStore } from "@/shared/ui/state/useInkStore";
+import { resolveAppearance, useResolvedAppearance, type AppearancePreference } from "@/shared/ui/theme/appearance";
+import { darkTokens, lightColors } from "@/shared/ui/theme/tokens";
+import { useSettingsStore } from "../store";
+
+const OPTIONS: Array<{ value: AppearancePreference; label: string }> = [
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
+
+/** System, light or dark in place. The new theme spreads from the finger. */
 export function AppearanceSetting() {
-  const [open, setOpen] = useState(false);
-  const { appearance, setAppearance } = useSettingsStore();
+  const appearance = useSettingsStore((s) => s.appearance);
+  const setAppearance = useSettingsStore((s) => s.setAppearance);
   const shown = useResolvedAppearance();
-  const device = useColorScheme();
-  const { width, height } = useWindowDimensions();
   const spill = useInkStore((s) => s.spill);
-  const choose = (next: AppearancePreference) => {
-    // The sheet is its own window and would cover the ink, so it closes first.
-    setOpen(false);
-    const target = next === 'system' ? (device === 'light' ? 'light' : 'dark') : next;
+  const touch = useRef({ x: 0, y: 0 });
+
+  const apply = (next: AppearancePreference) => {
+    const target = resolveAppearance(next, Appearance.getColorScheme());
     if (target === shown) return setAppearance(next);
-    spill({ x: width / 2, y: height, color: target === 'light' ? lightColors.app : darkTokens.colors.app, onCover: () => setAppearance(next) });
+    spill({ ...touch.current, color: target === "light" ? lightColors.app : darkTokens.colors.app, onCover: () => setAppearance(next), slow: true });
   };
-  return <>
-    <SettingsRow label="Appearance" icon="settings-outline" value={options.find(o => o.key === appearance)?.label ?? 'System'} onPress={() => setOpen(true)} />
-    <BottomSheetModal visible={open} title="Appearance" onClose={() => setOpen(false)} rightAction={<SheetCloseButton onPress={() => setOpen(false)} />}>
-      {options.map(option => <HapticPressable key={option.key} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ checked: appearance === option.key, selected: appearance === option.key }} onPress={() => choose(option.key)} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <View style={{flex: 1}}><AppText weight="semibold">{option.label}</AppText><AppText tone="muted" variant="caption">{option.hint}</AppText></View>
-        {appearance === option.key && <Icon name="checkmark" color={tokens.colors.accent} />}
-      </HapticPressable>)}
-    </BottomSheetModal>
-  </>;
+  const choose = (next: AppearancePreference) => {
+    if (next === appearance) return;
+    if (next !== "system") return apply(next);
+    // A fixed choice also overrides what the device reports, so lift it before asking.
+    Appearance.setColorScheme("unspecified");
+    setTimeout(() => apply("system"), 60);
+  };
+
+  return (
+    <SettingsRow
+      icon="moon-outline"
+      label="Appearance"
+      right={
+        <View
+          style={{ width: 216 }}
+          onTouchStart={(e) => {
+            touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+          }}
+        >
+          <SegmentedControl compact items={OPTIONS} value={appearance} onChange={choose} />
+        </View>
+      }
+    />
+  );
 }

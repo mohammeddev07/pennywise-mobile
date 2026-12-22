@@ -201,7 +201,7 @@ function CategoryComparison({ rows, money }: { rows: ReviewRow[]; money: (minor:
             <View style={{ height: 2, backgroundColor: tokens.colors.neutralSoft }} />
             <View style={{ position: "absolute", left: 0, width: `${(row.spentMinor / max) * 100}%`, height: 4, borderRadius: 2, backgroundColor: tokens.colors.foil }} />
             {row.usualMinor ? (
-              <View style={{ position: "absolute", left: `${Math.min(99.4, (row.usualMinor / max) * 100)}%`, width: 2, height: 12, backgroundColor: tokens.colors.accent }} />
+              <View style={{ position: "absolute", left: `${Math.min(99.4, (row.usualMinor / max) * 100)}%`, width: 2, height: 12, backgroundColor: tokens.colors.muted }} />
             ) : null}
           </View>
         </View>
