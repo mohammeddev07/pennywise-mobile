@@ -17,6 +17,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { Appearance, Text, TextInput, View } from "react-native";
 import { useFonts } from "expo-font";
 import {
+  Sora_300Light,
   Sora_400Regular,
   Sora_500Medium,
   Sora_600SemiBold,
@@ -33,6 +34,7 @@ import {
 
 import { fonts, tokens } from "@/shared/ui/theme/tokens";
 import { UndoToast } from "@/shared/ui/components/UndoToast";
+import { InkOverlay } from "@/shared/ui/components/InkOverlay";
 import { ExportToast } from "@/shared/ui/components/ExportToast";
 import { UpdateToast } from "@/shared/ui/components/UpdateToast";
 import { useUpdateToastStore } from "@/shared/ui/state/useUpdateToastStore";
@@ -109,6 +111,7 @@ export default function RootLayout() {
     SchibstedGrotesk_700Bold,
     SchibstedGrotesk_800ExtraBold,
     // Display face - currency amounts only.
+    Sora_300Light,
     Sora_400Regular,
     Sora_500Medium,
     Sora_600SemiBold,
@@ -200,9 +203,10 @@ export default function RootLayout() {
             </Stack>
 
             <BookSheets />
-            <UndoToast />
-            <ExportToast />
             <UpdateToast />
+            <ExportToast />
+            <UndoToast />
+            <InkOverlay />
           </View>
         </QueryClientProvider>
       </SafeAreaProvider>

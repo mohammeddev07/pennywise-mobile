@@ -126,7 +126,7 @@ function KeyBtn({
     >
       <Animated.View style={[styles.key, animated]}>
         <LinearGradient
-          colors={[tokens.colors.surfaceAlt, tokens.colors.surface]}
+          colors={[tokens.colors.surface, tokens.colors.surface]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={styles.keyFace}
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   keyLabel: {
     fontSize: 24,
     lineHeight: 30,
-    fontFamily: numerals.semibold,
+    fontFamily: numerals.regular,
     fontVariant: ["tabular-nums"],
   },
 });

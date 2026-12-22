@@ -1,6 +1,6 @@
-import React, { useState, type ReactNode } from "react";
+import React, { useEffect, useState, type ReactNode } from "react";
 import { ActivityIndicator, View, type StyleProp, type ViewStyle } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { tokens } from "@/shared/ui/theme/tokens";
 import { withAlpha } from "@/shared/ui/theme/color";
@@ -15,13 +15,6 @@ import { AppText } from "@/shared/ui/components/AppText";
  */
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
 type Size = "lg" | "md";
-
-/**
- * A primary button normally carries the brand accent. In the add flow the
- * CTA takes the mode's color instead, so "Continue" reads as an expense
- * commitment before the amount is even parsed.
- */
-type Tone = "accent" | "expense";
 
 const HEIGHT: Record<Size, number> = {
   lg: tokens.layout.controlHeight, // 56
@@ -41,13 +34,19 @@ function labelColorFor(variant: Variant) {
   return tokens.colors.text;
 }
 
-/** The two-stop vertical gradient that gives a filled button its lit face. */
-function gradientFor(tone: Tone, pressed: boolean) {
-  const base = tone === "expense" ? tokens.colors.danger : tokens.colors.accent;
-  const deep = tone === "expense" ? tokens.colors.dangerPressed : tokens.colors.accentPressed;
-  return pressed
-    ? ([withAlpha(base, 0.88), deep] as const)
-    : ([withAlpha(base, 1), deep] as const);
+/** Fills toward 90% while a request runs, so waiting shows movement instead of a spinner. */
+function ProgressFill() {
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    progress.value = withTiming(0.9, { duration: 2600, easing: Easing.out(Easing.cubic) });
+  }, [progress]);
+  const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[{ position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: withAlpha(tokens.colors.white, 0.18) }, fill]}
+    />
+  );
 }
 
 export function Button({
@@ -55,7 +54,6 @@ export function Button({
   onPress,
   variant = "primary",
   size = "lg",
-  tone = "accent",
   disabled,
   loading,
   leftIcon,
@@ -66,7 +64,6 @@ export function Button({
   onPress: () => void;
   variant?: Variant;
   size?: Size;
-  tone?: Tone;
   disabled?: boolean;
   loading?: boolean;
   leftIcon?: ReactNode;
@@ -94,16 +91,17 @@ export function Button({
   // visible surface and only mutes the label.
   const disabledSurface = isPrimary ? tokens.colors.surfaceAlt : tokens.colors.surface;
 
-  const content = loading ? (
+  const working = isPrimary && !!loading;
+  const content = loading && !isPrimary ? (
     <ActivityIndicator color={isDisabled ? tokens.colors.muted : labelColor} accessibilityLabel="Loading" />
   ) : (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center" }}>
       {leftIcon ? <View style={{ marginRight: tokens.space[2] }}>{leftIcon}</View> : null}
       <AppText
         variant="base"
-        weight="bold"
+        weight="semibold"
         numberOfLines={1}
-        style={{ color: isDisabled ? tokens.colors.subtle : labelColor }}
+        style={{ color: working ? tokens.colors.white : isDisabled ? tokens.colors.subtle : labelColor }}
       >
         {label}
       </AppText>
@@ -113,7 +111,7 @@ export function Button({
   const frame: ViewStyle = {
     width: "100%",
     height: HEIGHT[size],
-    borderRadius: tokens.radii.pill,
+    borderRadius: tokens.radii.md,
     overflow: "hidden",
   };
 
@@ -136,32 +134,21 @@ export function Button({
       android_ripple={{
         color: isPrimary ? tokens.colors.rippleOnAccent : tokens.colors.ripple,
       }}
-      style={[
-        frame,
-        // Glow is reserved for a live primary action. A disabled or quiet
-        // button never blooms.
-        isPrimary && !isDisabled
-          ? tone === "expense"
-            ? tokens.glow.danger
-            : tokens.glow.accent
-          : tokens.glow.none,
-        style,
-      ]}
+      style={[frame, style]}
     >
-      {isPrimary && !isDisabled ? (
-        <LinearGradient
-          colors={gradientFor(tone, pressed)}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
+      {isPrimary && (!isDisabled || working) ? (
+        <View
           style={{
             flex: 1,
             alignItems: "center",
             justifyContent: "center",
             paddingHorizontal: tokens.space[4],
+            backgroundColor: working ? tokens.colors.progress : pressed ? tokens.colors.accentPressed : tokens.colors.accent,
           }}
         >
+          {working ? <ProgressFill /> : null}
           {content}
-        </LinearGradient>
+        </View>
       ) : (
         <View
           style={{
@@ -175,7 +162,7 @@ export function Button({
               variant === "danger"
                 ? withAlpha(tokens.colors.danger, 0.35)
                 : tokens.colors.stroke,
-            borderRadius: tokens.radii.pill,
+            borderRadius: tokens.radii.md,
           }}
         >
           {content}

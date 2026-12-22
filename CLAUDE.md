@@ -1,70 +1,36 @@
 # Working agreement for this repo
 
-These are the conventions this project actually follows. Read this before branching, committing, or touching CI/EAS config.
+## Git
 
-## Stack
+- Fetch, then branch fresh off `origin/develop` as `feature/<kebab-case>`; never stack on an old feature branch that may already be merged.
+- Every change, even a one-line CI fix, goes through a PR into `develop` (not `main`); never push directly. A direct push once landed ahead of a real fix, which then silently never shipped.
+- Commits: imperative, prefixed `feat`/`fix`/`chore`/`docs`; explain *why* in the body when the diff doesn't.
 
-- Expo SDK 57, React Native 0.86, TypeScript (`strict: true`), NativeWind/Tailwind, `expo-router`.
-- State: Zustand (persisted to AsyncStorage) + TanStack Query for server data.
-- Backend: separate Spring Boot repo, Postgres, deployed on Render's free tier.
-- OTA updates: `expo-updates` + EAS Update.
+## Code
 
-## Branching and commits
+- Run `npx jest` before opening a PR or reporting a task done; CI only typechecks.
+- Check `FEATURE_MAP.md` before searching the codebase. When adding or significantly changing a feature, update its directory, entry route, `testID`s/selectors and verification command there.
+- Feature code lives in `src/features/<feature-name>/`; move it to `src/shared/` only when more than 2 features use it.
+- Reuse shared UI (`FilterChip`, `SettingsRow`, the toast pattern in `src/shared/ui/state/` + `src/shared/ui/components/*Toast.tsx`) instead of hand-rolling a shape that exists.
+- Icon names must be in the `MAP` in `src/shared/ui/components/Icon.tsx`; unknown names compile and silently render the tag icon.
+- Smallest diff that fixes the root cause: fix a shared function once, not in each caller. No speculative abstractions or historical comments ("Updated per review").
+- No new dependency if the standard library, an installed package or a native feature covers it.
+- Keep user-facing copy to one short line.
 
-- Branch off `origin/develop` - always fetch first and branch fresh, don't stack a new feature on top of an old, possibly-already-merged feature branch.
-- Name branches `feature/<kebab-case-description>`.
-- Conventional commit prefixes: `feat`, `fix`, `chore`, `docs`. Imperative mood. Explain *why* in the body when it's not obvious from the diff.
-- Open a PR into `develop`, not `main`.
-- Even a one-line CI fix goes through a branch + PR - a direct push to `develop` once merged *ahead of* a real fix, and the fix silently never shipped. Branches make that visible in review.
+## EAS
 
-## Before opening a PR
+- Always pass `eas update` both `--channel <name>` and a matching `--environment <name>` (`preview` or `production`); without `--environment` the bundle silently falls back to hardcoded defaults. This has broken production.
+- A channel must be linked to its branch (`eas channel:edit <name> --branch <name>`) or published updates silently never reach devices.
+- OTA ships JS/assets only. Native modules, SDK bumps, permissions, app icon and splash changes need a new `eas build` and reinstall.
+- Run the manual GitHub Actions from the branch that has your change; the dropdown defaults to `develop`.
 
-- `npx tsc --noEmit` must be clean.
-- `npx jest` must pass.
-- Don't add a dependency if the standard library, an already-installed package, or a native platform feature already covers it.
+## Config and secrets
 
-## Autonomous Agent Execution & Single-Prompt Workflow
+- `EXPO_PUBLIC_*` values live in EAS Environment Variables on expo.dev, per environment (`preview` / `production`).
+- Backend secrets (`DB_PASSWORD`, `JDBC_URL`, `GEMINI_API_KEY`, JWT secrets) stay in Render's Environment tab; never copy one to GitHub Actions unless a workflow must call the DB or a third-party API directly.
+- Never commit `.env` files or put real values in `.env.example`.
 
-When tasked with building or refactoring a feature:
+## Backend
 
-### 1. Architectural Encapsulation (Shortest Path)
-- **Co-locate Feature Code**: Put all feature-specific logic inside `src/features/<feature-name>/` (components, Zustand slices, custom hooks, and local types). Do not pollute `src/shared/` unless a component is actively reused across >2 features.
-- **Consult `FEATURE_MAP.md` First**: Before searching the codebase, check `FEATURE_MAP.md` at the root for relevant entry points, DOM/React Native test IDs, and existing routes.
-- **Zero Hallucination / Zero Speculation**: Read existing files before modifying them. Do not write historical comments (e.g., "Updated per PR review") or speculative abstractions.
-
-### 2. Feature Map Requirement
-- Whenever you add or significantly modify a feature, update `FEATURE_MAP.md` with:
-  - Feature directory path & entry component (`expo-router` screen path).
-  - Relevant `testID` props or key UI selectors.
-  - Verification command (e.g., `npx jest src/features/<feature-name>`).
-
-### 3. Verification Loop (Must Complete Before Reporting Success)
-Do not report a task as complete without verifying your changes:
-1. **Type Checking**: Run `npx tsc --noEmit` and fix any compiler issues.
-2. **Unit / Integration Tests**: Run `npx jest` (or targeted feature tests).
-3. **Linting & Rules**: Ensure no restricted imports or banned anti-patterns were introduced.
-
-## Code style
-
-- Reuse existing shared components for a UI shape that already exists (`FilterChip`, `SettingsRow`, the toast pattern in `src/shared/ui/state/` + `src/shared/ui/components/*Toast.tsx`) instead of hand-rolling a new one.
-- Icon names must exist in `src/shared/ui/components/Icon.tsx`'s whitelist - check before using a new one; TypeScript will reject anything not listed.
-- Keep user-facing copy short. One line beats a paragraph.
-- Smallest diff that fixes the root cause. If a bug lives in a shared function, fix it there once - not in every caller that happens to trip over it.
-
-## EAS Update (OTA)
-
-- Run `eas update` with **both** `--channel <name>` and `--environment <name>` (matching `preview` or `production`). `--environment` is what makes the published JS bundle pick up the same `EXPO_PUBLIC_*` values the native build gets from EAS's Environment Variables page - without it, the OTA bundle silently falls back to hardcoded defaults. This broke the app in production once already.
-- A channel must be **linked to a branch** on expo.dev (`eas channel:edit <name> --branch <name>`) before any update published to that branch actually reaches a device. Publishing succeeds either way - the failure is silent until a real device checks for updates and gets a rejected/opaque error.
-- OTA only ships JS/asset changes. Any native change (new native module, Expo SDK bump, new permission, app icon, splash or adaptive icon) needs a fresh `eas build` and a new APK install - no way around it. The manual `EAS Build (Android)` GitHub Action queues one.
-- The `EAS Update (OTA)` GitHub Action is manual (`workflow_dispatch`). When you've just pushed a workflow fix, run it from the branch that actually has the fix - the "Run workflow" dropdown defaults to `develop`, not your branch.
-
-## Environment variables - two separate systems
-
-- `EXPO_PUBLIC_*` (frontend/client) live in the **EAS project's Environment Variables page** on expo.dev, scoped per environment (`preview` / `production`). This is what both `eas build` and (with `--environment`) `eas update` read from.
-- Backend config (`DB_PASSWORD`, `JDBC_URL`, `GEMINI_API_KEY`, JWT secrets, etc.) lives in **Render's Environment tab** and stays there. Never copy a backend secret into a GitHub Actions secret unless a workflow specifically needs to call the DB or a third-party API directly - right now, none do.
-- `.env` files are gitignored except `.env.example` (template only, never real values). Keep it that way.
-
-## Backend behavior worth knowing
-
-- Render's free tier spins the backend down after ~15 min idle; the next request cold-starts in 30-60s. `src/shared/api/client.ts` gives launch/resume requests one longer startup timeout, plus honest "waking up the server" copy on login. Preserve the startup wait budget; automatic replays can duplicate work that is still running.
-- Gemini model IDs get deprecated over time. If the AI filter feature (`Describe your filter`) starts 404ing, check Render's logs for the `Gemini call failed: model=..., httpStatus=...` line before assuming it's a code bug - it's usually a stale `AI_MODEL` value.
+- Render's free tier sleeps after ~15 min idle and takes 30-60s to wake. Keep the 60s startup timeout in `src/shared/api/client.ts` and never add automatic replays: they duplicate work still running.
+- If "Describe your filter" starts returning 404, check Render's logs for `Gemini call failed: model=...` before debugging code; usually `AI_MODEL` is stale.

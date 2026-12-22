@@ -533,7 +533,7 @@ async function handle(config: InternalAxiosRequestConfig): Promise<AxiosResponse
     if (unknownCreateField) return fail(config, 400, `Unknown field: ${unknownCreateField}`);
     const category = state.categories.find((c) => c.id === payload.categoryId && c.bookId === m!.bookId && !c.deletedAt);
     if (!category) return fail(config, 404, "Category not found", "NOT_FOUND");
-    const occurredOn = (payload.occurredOn as string) ?? nowIso().slice(0, 10);
+    const occurredOn = (payload.occurredOn as string) ?? ((payload.occurredAt as string) ?? nowIso()).slice(0, 10);
     const tx: TransactionResponse = {
       id: uid("tx"),
       bookId: m!.bookId,

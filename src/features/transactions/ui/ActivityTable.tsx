@@ -61,7 +61,7 @@ export function TableHeader({ sort, onSort }: { sort: SortState; onSort: (next: 
             ]}
           >
             <AppText variant="xs" style={{ color: active ? tokens.colors.text : tokens.colors.muted }}>
-              {c.label.toUpperCase()}
+              {c.label}
             </AppText>
             {/* The arrow is the non-colour cue for the active column and its direction. */}
             {active ? <Icon name={cur.direction === "ASC" ? "arrow-up" : "arrow-down"} size={tokens.icon.chip} color={tokens.colors.text} /> : null}

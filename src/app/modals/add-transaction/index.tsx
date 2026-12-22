@@ -1,9 +1,9 @@
 import { withBookScope } from "@/features/books/ui/BookScope";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useWindowDimensions, View } from "react-native";
-import { useRouter, useFocusEffect } from "expo-router";
+import { useLocalSearchParams, useRouter, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
 
 import { NumericKeypad, type Key } from "@/shared/ui/NumericKeypad";
@@ -45,7 +45,9 @@ function AddTransactionAmount() {
   const setBookId = useAddTransactionDraftStore((s) => s.setBookId);
   const resetDraft = useAddTransactionDraftStore((s) => s.reset);
 
-  const didInitRef = useRef(false);
+  // `keep` = opened to correct the amount of a draft that is already filled in.
+  const { keep } = useLocalSearchParams<{ keep?: string }>();
+  const didInitRef = useRef(keep === "1");
 
   const hasBooks = books.length > 0;
   const selectedBook = useMemo(
@@ -93,7 +95,6 @@ function AddTransactionAmount() {
 
   const valueNum = Number(amount || "0") || 0;
   const canContinue = valueNum > 0 && Boolean(selectedBook);
-  const isExpense = kind === "EXPENSE";
 
   const close = () => {
     resetDraft();
@@ -121,27 +122,16 @@ function AddTransactionAmount() {
         paddingTop: insets.top + tokens.layout.screenPadTop,
       }}
     >
-      {/*
-        The screen itself carries the mode. A wash no stronger than 10% at the
-        top edge means expense and income are legible from across the room,
-        without asking the amount's color to do the work alone.
-      */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={(isExpense ? tokens.ambient.expense : tokens.ambient.income) as unknown as [string, string]}
-        style={{ position: "absolute", top: 0, left: 0, right: 0, height: 360 }}
-      />
     <Container width="form" style={{ flex: 1 }}>
 
         <View style={{ paddingHorizontal: paddingX }}>
           <FlowHeader
             title="New transaction"
-            subtitle="Amount · 1 of 2"
+            subtitle="Step 1 of 2"
             onBack={close}
             backIcon="close"
             step={1}
             totalSteps={2}
-            progressColor={amountColor(kind)}
           />
         </View>
 
@@ -161,7 +151,8 @@ function AddTransactionAmount() {
               <TypeToggle value={kind} onChange={setKind} />
             </View>
 
-            <View
+            <Animated.View
+              entering={FadeIn.duration(tokens.motion.slow).delay(80)}
               style={{
                 flex: 1,
                 alignItems: "center",
@@ -179,11 +170,12 @@ function AddTransactionAmount() {
               />
 
               <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[4] }}>
-                {currency} · {kind === "EXPENSE" ? "Expense" : "Income"}
+                {selectedBook?.name}, {currency}
               </AppText>
-            </View>
+            </Animated.View>
 
-            <View
+            <Animated.View
+              entering={FadeInDown.duration(tokens.motion.slow)}
               style={{
                 paddingHorizontal: paddingX,
                 paddingBottom: insets.bottom + tokens.space[4],
@@ -196,19 +188,14 @@ function AddTransactionAmount() {
                 decimalAllowed={fractionDigits > 0}
                 disabled={!selectedBook}
               />
-              {/*
-                The CTA is the mode's color, not the brand's: in expense mode it
-                is coral, so the commitment matches what is about to be recorded.
-              */}
               <Button
                 label="Next"
                 onPress={goNext}
                 disabled={!canContinue}
                 onDisabledPress={rejectContinue}
                 size="lg"
-                tone={isExpense ? "expense" : "accent"}
               />
-            </View>
+            </Animated.View>
           </>
         )}
     </Container>

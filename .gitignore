@@ -66,6 +66,7 @@ docs/ui-polish/after/
 docs/ui-polish/p22/before/
 docs/ui-polish/p22/after/
 docs/release/shots/*FAIL*
+docs/*
 
 # Design mock exports (no light design yet); local only
 Light_design/

@@ -16,6 +16,7 @@ import { buildQuery, canonicalKey, emptyRoot, setQuickDate, setQuickDescription,
 import { fetchAnalysis } from "../queries";
 import { useFilterStore, makeScope } from "../filterStore";
 import { setActivityScroll } from "../activityScroll";
+import { reviewWindows } from "@/features/review/reviewModel";
 import { insightsWindow, series } from "../insights";
 import { buildFixture, installFixture, restoreBackend } from "./fixtures/phase1Fixture";
 
@@ -35,6 +36,12 @@ const inWindow = () => mockBackend.state.transactions.filter((t) => t.bookId ===
 const sum = (rows: Array<{ amountMinor: number }>) => rows.reduce((s, t) => s + t.amountMinor, 0);
 const usd = (minor: number) => formatCurrency(minor, "USD");
 
+/** Review opens first; the bucketed explorer is one tap away. */
+const renderTrends = () => {
+  const view = render(wrap(<AnalyticsScreen />));
+  fireEvent.press(screen.getByText("Trends"));
+  return view;
+};
 const wrap = (node: React.ReactNode) => <QueryClientProvider client={queryClient}>{node}</QueryClientProvider>;
 
 beforeEach(() => {
@@ -75,9 +82,25 @@ describe("series()", () => {
   });
 });
 
+describe("Review", () => {
+  it("opens on this week and switches to month and 6 months", async () => {
+    render(wrap(<AnalyticsScreen />));
+    const week = reviewWindows("week", TODAY).current;
+    const spent = sum(inWindow().filter((t) => t.type === "EXPENSE" && t.occurredOn >= week.startDate && t.occurredOn <= week.endDate));
+    await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
+    expect(screen.getAllByText(usd(spent)).length).toBeGreaterThan(0);
+
+    fireEvent.press(screen.getByText("6 months"));
+    const half = reviewWindows("half", TODAY).current;
+    const longer = sum(inWindow().filter((t) => t.type === "EXPENSE" && t.occurredOn >= half.startDate && t.occurredOn <= half.endDate));
+    await waitFor(() => expect(screen.getAllByText(usd(longer)).length).toBeGreaterThan(0));
+    expect(screen.getByText("By category")).toBeTruthy();
+  });
+});
+
 describe("Insights screen", () => {
   it("totals and every category come from one analysis and equal the fixture; the list is biggest-first", async () => {
-    render(wrap(<AnalyticsScreen />));
+    renderTrends();
     const exp = inWindow().filter((t) => t.type === "EXPENSE");
     await waitFor(() => expect(screen.getAllByText(usd(sum(exp))).length).toBeGreaterThan(0));
 
@@ -98,7 +121,7 @@ describe("Insights screen", () => {
   });
 
   it("income is separate from spending", async () => {
-    render(wrap(<AnalyticsScreen />));
+    renderTrends();
     await waitFor(() => expect(screen.getByText("Where it went")).toBeTruthy());
     fireEvent.press(screen.getAllByText("Income")[0]); // the segment; the stat block comes after it
     await waitFor(() => expect(screen.getByText("Where it came from")).toBeTruthy());
@@ -108,7 +131,7 @@ describe("Insights screen", () => {
   });
 
   it("explains an empty result instead of drawing anything", async () => {
-    render(wrap(<AnalyticsScreen />));
+    renderTrends();
     await waitFor(() => expect(screen.getByText("Where it went")).toBeTruthy());
     act(() => useFilterStore.getState().applyRoot(scope, setQuickDescription(useFilterStore.getState().byScope[scope].root, "no such thing")));
     await waitFor(() => expect(screen.getByText("No matching transactions")).toBeTruthy());
@@ -116,7 +139,7 @@ describe("Insights screen", () => {
   });
 
   it("selecting a category + View opens Activity with AND(parent, category, EXPENSE); Back restores filter and scroll", async () => {
-    const insights = render(wrap(<AnalyticsScreen />));
+    const insights = renderTrends();
     await waitFor(() => expect(screen.getByText("Where it went")).toBeTruthy());
 
     // A parent predicate Insights must carry over (and never lose when switching tabs).

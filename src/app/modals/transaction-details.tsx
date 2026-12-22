@@ -90,7 +90,7 @@ function DetailRow({ label, last, children }: { label: string; last?: boolean; c
       }}
     >
       <AppText variant="xs" tone="muted" style={{ width: 88 }}>
-        {label.toUpperCase()}
+        {label}
       </AppText>
       <View style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>{children}</View>
     </View>
@@ -246,7 +246,7 @@ function TransactionDetailsModal() {
 
             <View style={{ marginTop: tokens.space[6], borderTopWidth: 1, borderTopColor: tokens.colors.divider }}>
               <DetailRow label="Category">
-                <CategoryIcon icon={categoryMeta.icon} color={categoryMeta.color} size={28} />
+                <CategoryIcon icon={categoryMeta.icon} size={28} />
                 <AppText variant="base" numberOfLines={2} style={{ flex: 1, marginLeft: tokens.space[3] }}>
                   {categoryMeta.name}
                 </AppText>

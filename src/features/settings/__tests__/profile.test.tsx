@@ -1,5 +1,7 @@
 import React from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react-native";
+import { queryClient } from "@/shared/api/queryClient";
 import ProfileScreen from "@/app/(tabs)/settings";
 import { useAuthStore } from "@/features/auth/store";
 import { normalizeBook, useBooksStore } from "@/features/books/store";
@@ -25,7 +27,7 @@ beforeEach(() => {
 });
 
 it("groups account controls, book management, data tools and help while preserving navigation", async () => {
-  render(<ProfileScreen />);
+  render(<QueryClientProvider client={queryClient}><ProfileScreen /></QueryClientProvider>);
   await screen.findByRole("header", { name: "Account & preferences" });
   expect(screen.getAllByText("Alex")).toHaveLength(2);
   expect(screen.getByText("person@example.com")).toBeTruthy();
@@ -48,7 +50,7 @@ it("groups account controls, book management, data tools and help while preservi
 
 it("keeps contact support and update checks reachable when no books are loaded", async () => {
   useBooksStore.setState({ books: [], ready: false });
-  render(<ProfileScreen />);
+  render(<QueryClientProvider client={queryClient}><ProfileScreen /></QueryClientProvider>);
   await screen.findByRole("header", { name: "Help & app" });
   fireEvent.press(screen.getByText("Contact support"));
   expect(mockRouter.push).toHaveBeenCalledWith("/modals/contact-support");

@@ -74,18 +74,18 @@ module.exports = {
         bold: ["SchibstedGrotesk_700Bold"],
         extrabold: ["SchibstedGrotesk_800ExtraBold"],
         // Numbers. Sora - currency amounts only.
+        numLight: ["Sora_300Light"],
         num: ["Sora_400Regular"],
         numSemibold: ["Sora_600SemiBold"],
         numBold: ["Sora_700Bold"],
       },
       borderRadius: {
-        // Nothing in the app corners tighter than 14.
-        DEFAULT: "14px",
-        sm: "14px", // small chips, tiny tiles
-        key: "18px", // keypad keys
-        lg: "22px", // inputs / fields
-        xl: "28px", // cards
-        "2xl": "32px", // sheets
+        DEFAULT: "8px",
+        sm: "8px", // small chips, tiny tiles
+        key: "12px", // keypad keys
+        lg: "12px", // inputs / fields
+        xl: "14px", // cards
+        "2xl": "20px", // sheets
         full: "9999px",
       },
       spacing: {

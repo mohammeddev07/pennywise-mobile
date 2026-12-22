@@ -62,16 +62,15 @@ export function SettingsRow({
             borderRadius: tokens.radii.sm,
             alignItems: "center",
             justifyContent: "center",
-            marginRight: tokens.space[3],
-            backgroundColor: tone === "danger" ? tokens.colors.redSoft : tokens.colors.neutralSoft,
+            marginRight: tokens.space[2],
           }}
         >
-          <Icon name={icon} size={17} color={tone === "danger" ? tokens.colors.danger : tokens.colors.muted} />
+          <Icon name={icon} size={tokens.icon.row} color={tone === "danger" ? tokens.colors.danger : tokens.colors.muted} />
         </View>
       ) : null}
 
       <View style={{ flex: 1, paddingRight: tokens.space[3] }}>
-        <AppText variant="base" weight="semibold" numberOfLines={1} style={{ color }}>
+        <AppText variant="base" weight="medium" numberOfLines={1} style={{ color }}>
           {label}
         </AppText>
         {value ? (

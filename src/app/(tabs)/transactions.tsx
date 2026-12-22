@@ -6,6 +6,8 @@ import { ScrollView, View, useWindowDimensions } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
+import { format } from "date-fns";
+import Animated, { FadeIn, FadeInRight } from "react-native-reanimated";
 
 import { tokens } from "@/shared/ui/theme/tokens";
 import { useBooksStore } from "@/features/books/store";
@@ -17,7 +19,6 @@ import { buildActivityRows, type ActivityRow } from "@/features/transactions/act
 import {
   allDatesWindow,
   dateRangeLabel,
-  hasAdvancedNodes,
   isDatePrimarySort,
   DEFAULT_SORT,
   type DatePreset,
@@ -29,6 +30,7 @@ import { DrillBreadcrumb } from "@/features/transactions/ui/DrillBreadcrumb";
 import { useFilterStore } from "@/features/transactions/filterStore";
 import { setActivityScroll } from "@/features/transactions/activityScroll";
 import { CustomRangeSheet } from "@/features/transactions/ui/CustomRangeSheet";
+import { ActivityFilterSheet, type FilterEditor } from "@/features/transactions/ui/ActivityFilterSheet";
 import { AdvancedFilterSheet } from "@/features/transactions/ui/AdvancedFilterSheet";
 import { DescribeFilterSheet } from "@/features/transactions/ui/DescribeFilterSheet";
 import { SortSheet, describeSort, directionLabels, reverseSort } from "@/features/transactions/ui/SortSheet";
@@ -49,6 +51,7 @@ import { FilterChip } from "@/shared/ui/components/FilterChip";
 import { FormField } from "@/shared/ui/components/FormField";
 import { LinkButton } from "@/shared/ui/components/Button";
 import { HapticPressable } from "@/shared/ui/components/HapticPressable";
+import { OriginMenu } from "@/shared/ui/components/OriginMenu";
 import { IconButton } from "@/shared/ui/components/IconButton";
 import { MoneyAmount } from "@/shared/ui/components/MoneyAmount";
 import { ScreenHeader } from "@/shared/ui/components/ScreenHeader";
@@ -65,37 +68,33 @@ import {
   formatMonthYmd,
   formatYmd,
   startOfMonthYmd,
+  ymdToLocalDate,
   type Ymd,
 } from "@/shared/utils/ledgerDate";
 
 /**
  * Day header. The net on the right appears only when the whole day is loaded; while
- * more pages may still add to it, the header shows the label alone rather than a
+ * more pages may still add to it, the header shows the date alone rather than a
  * partial sum passed off as the day's total.
  */
-function DayHeader({ title, netMinor, currency }: { title: string; netMinor: number | null; currency: string }) {
+function DayHeader({ title, day, netMinor, currency }: { title: string; day: Ymd; netMinor: number | null; currency: string }) {
   return (
     <View
       style={{
         flexDirection: "row",
-        alignItems: "center",
-        gap: tokens.space[3],
-        paddingTop: tokens.space[6],
+        alignItems: "baseline",
+        gap: tokens.space[2],
+        marginTop: tokens.space[6],
         paddingBottom: tokens.space[2],
+        borderBottomWidth: 1,
+        borderBottomColor: tokens.colors.divider,
       }}
     >
-      <AppText variant="xs" tone="muted">
-        {title.toUpperCase()}
+      <AppText variant="lg">{title}</AppText>
+      <AppText variant="sm" tone="muted" style={{ flex: 1 }}>
+        {format(ymdToLocalDate(day), "EEEE")}
       </AppText>
-      <View style={{ flex: 1, height: 1, backgroundColor: tokens.colors.divider }} />
-      {netMinor === null ? null : (
-        <MoneyAmount
-          value={formatCurrency(Math.abs(netMinor), currency, 0)}
-          kind={netMinor < 0 ? "EXPENSE" : "INCOME"}
-          size="sm"
-          weight="semibold"
-        />
-      )}
+      {netMinor === null ? null : <MoneyAmount value={formatCurrency(Math.abs(netMinor), currency)} kind={netMinor < 0 ? "EXPENSE" : "INCOME"} size="sm" />}
     </View>
   );
 }
@@ -128,6 +127,7 @@ function TransactionsScreen() {
   );
 
   // Sheets. Each is owned by exactly one boolean here; nothing below opens one implicitly.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [amountOpen, setAmountOpen] = useState(false);
@@ -168,7 +168,6 @@ function TransactionsScreen() {
   const activeChips = useMemo(() => filters.chips.filter((c) => c.id !== dateChipId), [filters.chips, dateChipId]);
 
   const filterCount = activeChips.length;
-  const hasFilters = filterCount > 0 || date !== null;
 
   const rows = useMemo<ActivityRow[]>(
     () => buildActivityRows(results.rows, filters.sort, { today, hasMore: Boolean(results.hasNextPage) }),
@@ -200,6 +199,12 @@ function TransactionsScreen() {
     } finally {
       setIsExporting(false);
     }
+  };
+
+  const editFilter = (editor: FilterEditor) => {
+    setFiltersOpen(false);
+    const open = { describe: setDescribeOpen, custom: setCustomOpen, category: setCategoryOpen, amount: setAmountOpen, payment: setPaymentOpen, advanced: setAdvancedOpen };
+    open[editor](true);
   };
 
   const showRows = results.status === "ready" && (results.rowsCurrent || rows.length > 0);
@@ -250,10 +255,6 @@ function TransactionsScreen() {
   // A hung request (bad network) otherwise looks identical to a fast one for the full 15s axios timeout.
   const slow = useDelayedFlag(updating, 4000);
 
-  // The type quick-chip already shows Expenses/Income as selected; repeating it here (in another
-  // colour) only made the filter area taller.
-  const appliedChips = activeChips.filter((c) => c.label !== "Expenses" && c.label !== "Income");
-
   const listState =
     results.status === "error" ? (
       <EmptyState
@@ -271,7 +272,6 @@ function TransactionsScreen() {
       </View>
     ) : (
       <EmptyState
-        emoji={!hasFilters ? "\u{1F335}" : undefined}
         iconName="receipt-outline"
         title={emptyTitle}
         message={emptyMessage}
@@ -306,7 +306,7 @@ function TransactionsScreen() {
       ) : null}
 
       {/* Applied filters, removable one by one. */}
-      {appliedChips.length > 0 ? (
+      {activeChips.length > 0 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -314,7 +314,7 @@ function TransactionsScreen() {
           contentContainerStyle={{ gap: tokens.space[2], alignItems: "center" }}
           style={{ marginTop: tokens.space[3], flexGrow: 0 }}
         >
-          {appliedChips.map((chip) => (
+          {activeChips.map((chip) => (
             <FilterChip key={chip.id} label={chip.label} active clearable onPress={() => filters.removeChip(chip.id)} />
           ))}
         </ScrollView>
@@ -345,13 +345,12 @@ function TransactionsScreen() {
           applied filter is changing they are dimmed, not swapped for stale or zero figures. */}
       <View style={{ marginTop: tokens.space[5] }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space[2] }}>
-          <AppText variant="xs" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
-            {rangeLabel.toUpperCase()}
-            {filterCount > 0 ? ` · ${filterCount} ${filterCount === 1 ? "FILTER" : "FILTERS"}` : ""}
+          <AppText weight="medium" style={{ flex: 1 }} numberOfLines={1}>
+            {rangeLabel}
           </AppText>
           {updating ? (
             <AppText variant="xs" tone="muted" accessibilityLiveRegion="polite">
-              {slow ? "SLOW CONNECTION…" : "UPDATING…"}
+              {slow ? "Slow connection…" : "Updating…"}
             </AppText>
           ) : null}
           {filterCount > 0 ? <LinkButton label="Clear all" accessibilityLabel="Clear all filters" tone="muted" onPress={filters.clearAll} /> : null}
@@ -364,32 +363,23 @@ function TransactionsScreen() {
 
         {totals ? (
           <View style={{ opacity: updating ? 0.6 : 1 }}>
-            <View style={{ flexDirection: "row", marginTop: tokens.space[2], gap: tokens.space[4], maxWidth: 560 }}>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <AppText variant="sm" tone="muted">
-                  Spent
-                </AppText>
-                <MoneyAmount value={formatCurrency(totals.expenseTotalMinor, currency)} kind="EXPENSE" size="lg" style={{ marginTop: 2 }} />
-              </View>
+            <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[2] }}>
+              Spent
+            </AppText>
+            <MoneyAmount value={formatCurrency(totals.expenseTotalMinor, currency)} tone="neutral" size="3xl" />
+            <View style={{ flexDirection: "row", marginTop: tokens.space[3], gap: tokens.space[4], maxWidth: 560 }}>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <AppText variant="sm" tone="muted">
                   Received
                 </AppText>
-                <MoneyAmount value={formatCurrency(totals.incomeTotalMinor, currency)} kind="INCOME" size="lg" style={{ marginTop: 2 }} />
+                <MoneyAmount value={formatCurrency(totals.incomeTotalMinor, currency)} kind="INCOME" size="base" style={{ marginTop: 2 }} />
               </View>
-            </View>
-
-            <View style={{ marginTop: tokens.space[3] }}>
-              <AppText variant="sm" tone="muted">
-                Net · {totals.matchedCount} {totals.matchedCount === 1 ? "transaction" : "transactions"}
-              </AppText>
-              <MoneyAmount
-                value={formatCurrency(totals.netMinor, currency)}
-                tone="neutral"
-                size="xl"
-                color={balanceColor(totals.netMinor)}
-                style={{ marginTop: 2 }}
-              />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AppText variant="sm" tone="muted">
+                  Net · {totals.matchedCount} {totals.matchedCount === 1 ? "transaction" : "transactions"}
+                </AppText>
+                <MoneyAmount value={formatCurrency(totals.netMinor, currency)} tone="neutral" size="base" color={balanceColor(totals.netMinor)} style={{ marginTop: 2 }} />
+              </View>
             </View>
           </View>
         ) : results.status === "error" ? null : results.totalsError ? (
@@ -445,7 +435,7 @@ function TransactionsScreen() {
       getItemType={(r) => r.type}
       renderItem={({ item }) =>
         item.type === "header" ? (
-          <DayHeader title={item.title} netMinor={item.netMinor} currency={currency} />
+          <DayHeader title={item.title} day={item.day} netMinor={item.netMinor} currency={currency} />
         ) : tabular ? (
           // The divider must not depend on the list length: a row whose border toggled when it stopped (or started)
           // being last changed height on every page append/delete, which made FlashList throw "index out of
@@ -499,13 +489,6 @@ function TransactionsScreen() {
             right={
               <View style={{ flexDirection: "row", gap: tokens.space[2] }}>
                 <IconButton
-                  icon="download-outline"
-                  accessibilityLabel="Export current results"
-                  disabled={isExporting || results.totalCount === 0}
-                  onPress={onExport}
-                />
-                <IconButton icon="swap-vertical" accessibilityLabel="Sort" onPress={() => setSortOpen(true)} />
-                <IconButton
                   icon={searchOpen ? "close" : "search"}
                   accessibilityLabel={searchOpen ? "Close search" : "Search transactions"}
                   onPress={() => {
@@ -513,14 +496,33 @@ function TransactionsScreen() {
                     setSearchOpen((open) => !open);
                   }}
                 />
+                <OriginMenu
+                  icon="ellipsis-horizontal"
+                  label="Sort and export"
+                  items={[
+                    { label: "Sort", icon: "swap-vertical", onPress: () => setSortOpen(true) },
+                    { label: "Export these results", icon: "download-outline", disabled: isExporting || results.totalCount === 0, onPress: () => void onExport() },
+                  ]}
+                />
               </View>
             }
           />
 
-          <BookSwitcherPill />
-        <DrillBreadcrumb scope={filters.scope} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", columnGap: tokens.space[2] }}>
+            <BookSwitcherPill />
+            <FilterChip
+              label={filterCount > 0 ? `${rangeLabel}, ${filterCount} more` : rangeLabel}
+              accessibilityLabel={`Filters: ${rangeLabel}${filterCount > 0 ? ` and ${filterCount} more` : ""}`}
+              icon="settings-outline"
+              active={filterCount > 0}
+              onPress={() => setFiltersOpen(true)}
+              style={{ marginTop: tokens.space[3] }}
+            />
+          </View>
+          <DrillBreadcrumb scope={filters.scope} />
 
           {searchOpen ? (
+            <Animated.View entering={FadeInRight.duration(tokens.motion.base)}>
             <FormField
               value={searchText}
               onChangeText={setSearchText}
@@ -534,43 +536,8 @@ function TransactionsScreen() {
               leftIcon={<Icon name="search" size={tokens.icon.row} color={tokens.colors.muted} />}
               containerStyle={{ marginTop: tokens.space[3] }}
             />
+            </Animated.View>
           ) : null}
-
-          {/* Date range */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: tokens.space[2], paddingRight: paddingX }}
-            style={{ marginTop: tokens.space[3], flexGrow: 0 }}
-          >
-            <FilterChip label="Today" active={isPreset("today")} onPress={() => filters.setDate({ startDate: today, endDate: today, preset: "today" })} />
-            <FilterChip label="7 days" active={isPreset("7d")} onPress={() => filters.setDate({ startDate: shiftDays(today, -6), endDate: today, preset: "7d" })} />
-            <FilterChip label="Month" active={monthView} onPress={() => setMonth(startOfMonthYmd(today))} />
-            <FilterChip label="All" active={date === null} onPress={() => filters.setDate(null)} />
-            <FilterChip label={customActive ? rangeLabel : "Custom"} icon="calendar-outline" active={customActive} onPress={() => setCustomOpen(true)} />
-          </ScrollView>
-
-          {/* Quick filters */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ gap: tokens.space[2], paddingRight: paddingX }}
-            style={{ marginTop: tokens.space[2], flexGrow: 0 }}
-          >
-            <FilterChip label="Describe your filter" icon="sparkles-outline" active={false} onPress={() => setDescribeOpen(true)} />
-            <FilterChip label="Expenses" tone="expense" active={quick.type === "EXPENSE"} clearable onPress={() => filters.setType(quick.type === "EXPENSE" ? null : "EXPENSE")} />
-            <FilterChip label="Income" tone="income" active={quick.type === "INCOME"} clearable onPress={() => filters.setType(quick.type === "INCOME" ? null : "INCOME")} />
-            <FilterChip
-              label={quick.categoryIds.length > 0 ? `Categories · ${quick.categoryIds.length}` : "Categories"}
-              active={quick.categoryIds.length > 0}
-              onPress={() => setCategoryOpen(true)}
-            />
-            <FilterChip label="Amount" active={quick.amountMinMinor !== null || quick.amountMaxMinor !== null} onPress={() => setAmountOpen(true)} />
-            <FilterChip label="Payment" active={quick.paymentMethods.length > 0 || quick.paymentUnspecified} onPress={() => setPaymentOpen(true)} />
-            <FilterChip label="Advanced" icon="settings-outline" active={hasAdvancedNodes(filters.root)} onPress={() => setAdvancedOpen(true)} />
-          </ScrollView>
         </View>
 
         <View style={{ flex: 1, paddingHorizontal: paddingX }}>
@@ -592,9 +559,22 @@ function TransactionsScreen() {
               </View>
             )
           ) : (
-            <View style={{ flex: 1, opacity: updating && !results.rowsCurrent ? 0.5 : 1 }}>{list}</View>
+            // Keyed on the first load, so the skeleton hands over to the rows with a fade.
+            <Animated.View key={showRows ? "rows" : "loading"} entering={FadeIn.duration(tokens.motion.crossfade)} style={{ flex: 1 }}>
+              <View style={{ flex: 1, opacity: updating && !results.rowsCurrent ? 0.5 : 1 }}>{list}</View>
+            </Animated.View>
           )}
         </View>
+
+        <ActivityFilterSheet
+          visible={filtersOpen}
+          onClose={() => setFiltersOpen(false)}
+          onEdit={editFilter}
+          filters={filters}
+          customLabel={customActive ? rangeLabel : null}
+          monthView={monthView}
+          resultCount={results.rowsCurrent ? results.totalCount : null}
+        />
 
         <CustomRangeSheet
           visible={customOpen}

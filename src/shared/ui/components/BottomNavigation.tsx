@@ -1,10 +1,9 @@
 import { useResolvedAppearance } from "@/shared/ui/theme/appearance";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { BlurView } from "expo-blur";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -17,6 +16,8 @@ import { fonts, tokens } from "@/shared/ui/theme/tokens";
 import { withAlpha } from "@/shared/ui/theme/color";
 import { HapticPressable } from "@/shared/ui/components/HapticPressable";
 import { AppText } from "@/shared/ui/components/AppText";
+import { useInkStore } from "@/shared/ui/state/useInkStore";
+import { useDuePayments } from "@/features/review/useDuePayments";
 import { Icon, type IconName } from "./Icon";
 
 /**
@@ -26,15 +27,14 @@ import { Icon, type IconName } from "./Icon";
  * treatment are defined once here, so every tab screen gets an identical bar.
  * Screens must never render their own.
  *
- * It is a floating pill that blurs whatever scrolls beneath it - the one place
- * in the app that uses blur - and it carries no drop shadow. The only glow is
- * on the add button.
+ * It floats and blurs whatever scrolls beneath it - the one place in the app
+ * that uses blur.
  */
 
 const ICONS: Record<string, { active: IconName; inactive: IconName }> = {
   home: { active: "home", inactive: "home-outline" },
   transactions: { active: "receipt", inactive: "receipt-outline" },
-  analytics: { active: "stats-chart", inactive: "stats-chart-outline" },
+  analytics: { active: "bar-chart-outline", inactive: "bar-chart-outline" },
   categories: { active: "grid", inactive: "grid-outline" },
   settings: { active: "person", inactive: "person-outline" },
 };
@@ -42,7 +42,7 @@ const ICONS: Record<string, { active: IconName; inactive: IconName }> = {
 const LABELS: Record<string, string> = {
   home: "Home",
   transactions: "Activity",
-  analytics: "Insights",
+  analytics: "Review",
   categories: "Categories",
   settings: "Profile",
 };
@@ -61,65 +61,38 @@ const VISIBLE_TABS = ["home", "transactions", "analytics", "settings"];
  */
 
 
+/** The add button. Its press floods the screen from the button, and the amount screen opens under it. */
 function AddButton({ onPress }: { onPress: () => void }) {
-  const scale = useSharedValue(1);
-  const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const spill = useInkStore((s) => s.spill);
+  const circle = useRef<View>(null);
+  const size = tokens.layout.fabSize;
+
+  const open = () => {
+    if (!circle.current?.measureInWindow) return onPress();
+    circle.current.measureInWindow((x, y, w, h) => spill({ x: x + w / 2, y: y + h / 2, color: tokens.colors.app, onCover: onPress }));
+  };
 
   return (
     <HapticPressable
       // Silent: opening a screen is a read. The write it leads to is what
       // gets the haptic.
       haptic="none"
-      pressScale={1} // handled here so the press reads on the circle itself
+      pressScale={0.94}
       pressOpacity={1}
-      onPressIn={() => {
-        scale.value = withTiming(0.92, { duration: tokens.motion.pressIn });
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, tokens.spring.key);
-      }}
-      onPress={onPress}
+      onPress={open}
       accessibilityRole="button"
       accessibilityLabel="Add transaction"
       android_ripple={{ color: tokens.colors.rippleOnAccent, borderless: true }}
-      style={{
-        width: 72,
-        height: tokens.layout.tabBarHeight,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
+      style={{ width: 72, height: tokens.layout.tabBarHeight, alignItems: "center", justifyContent: "center" }}
     >
-      <Animated.View
-        style={[
-          {
-            width: tokens.layout.fabSize,
-            height: tokens.layout.fabSize,
-            borderRadius: tokens.layout.fabSize / 2,
-            alignItems: "center",
-            justifyContent: "center",
-            ...tokens.glow.accent,
-          },
-          animated,
-        ]}
+      <View
+        ref={circle}
+        collapsable={false}
+        style={{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: tokens.colors.accent }}
       >
-        <LinearGradient
-          colors={[withAlpha(tokens.colors.accent, 1), tokens.colors.accentPressed]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={{
-            width: "100%",
-            height: "100%",
-            borderRadius: tokens.layout.fabSize / 2,
-            alignItems: "center",
-            justifyContent: "center",
-            // The top-edge highlight that lifts every raised surface.
-            borderTopWidth: 1,
-            borderTopColor: withAlpha(tokens.colors.white, 0.45),
-          }}
-        >
-          <Icon name="add" size={26} color={tokens.colors.onAccent} strokeWidth={2.6} />
-        </LinearGradient>
-      </Animated.View>
+        <View style={{ position: "absolute", top: 4, right: 4, bottom: 4, left: 4, borderRadius: size / 2, borderWidth: 1, borderColor: withAlpha(tokens.colors.onAccent, 0.3) }} />
+        <Icon name="add" size={24} color={tokens.colors.onAccent} />
+      </View>
     </HapticPressable>
   );
 }
@@ -128,19 +101,22 @@ function AddButton({ onPress }: { onPress: () => void }) {
 function NavItem({
   name,
   isFocused,
+  badge = 0,
   onPress,
 }: {
   name: string;
+  /** Items waiting on that screen. */
+  badge?: number;
   isFocused: boolean;
   onPress: () => void;
 }) {
   const pop = useSharedValue(1);
   const icon = ICONS[name] ?? { active: "ellipse" as IconName, inactive: "ellipse-outline" as IconName };
-  const color = isFocused ? tokens.colors.accent : tokens.colors.muted;
+  const color = isFocused ? tokens.colors.text : tokens.colors.muted;
 
   useEffect(() => {
     if (!isFocused) return;
-    pop.value = withSequence(withTiming(1.12, { duration: 110 }), withSpring(1, tokens.spring.snappy));
+    pop.value = withSequence(withTiming(1.08, { duration: 110 }), withSpring(1, tokens.spring.snappy));
   }, [isFocused, pop]);
 
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
@@ -153,7 +129,7 @@ function NavItem({
       pressOpacity={1}
       accessibilityRole="button"
       accessibilityState={isFocused ? { selected: true } : {}}
-      accessibilityLabel={LABELS[name] ?? name}
+      accessibilityLabel={badge ? `${LABELS[name] ?? name}, ${badge} to check` : (LABELS[name] ?? name)}
       onPress={onPress}
       style={{
         flex: 1,
@@ -164,7 +140,10 @@ function NavItem({
       }}
     >
       <Animated.View style={animated}>
-        <Icon name={isFocused ? icon.active : icon.inactive} size={tokens.icon.nav} color={color} />
+        <Icon name={isFocused ? icon.active : icon.inactive} size={tokens.icon.nav} color={isFocused ? tokens.colors.foil : color} />
+        {badge ? (
+          <View style={{ position: "absolute", top: -2, right: -4, width: 8, height: 8, borderRadius: 4, backgroundColor: tokens.colors.accent }} />
+        ) : null}
       </Animated.View>
       <AppText
         variant="caption"
@@ -174,7 +153,7 @@ function NavItem({
           // Caption is 12; 11 keeps five labels on one line at 320dp and is the floor.
           fontSize: 11,
           lineHeight: 15,
-          fontFamily: isFocused ? fonts.bold : fonts.semibold,
+          fontFamily: isFocused ? fonts.semibold : fonts.medium,
         }}
       >
         {LABELS[name] ?? name}
@@ -208,6 +187,7 @@ export function BottomNavigation({ state, navigation }: NavBarProps) {
   const appearance = useResolvedAppearance();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const due = useDuePayments().length;
 
   // The add button is not a route - it opens the add-transaction modal - so it
   // is spliced into the middle of the real tabs rather than registered as one.
@@ -239,7 +219,7 @@ export function BottomNavigation({ state, navigation }: NavBarProps) {
           width: "100%",
           maxWidth: tokens.layout.container.form,
           height: tokens.layout.tabBarHeight,
-          borderRadius: tokens.radii.pill,
+          borderRadius: tokens.radii.xl,
           borderWidth: 1,
           borderColor: tokens.colors.stroke,
           overflow: "hidden",
@@ -272,6 +252,7 @@ export function BottomNavigation({ state, navigation }: NavBarProps) {
                 key={route.key}
                 name={route.name}
                 isFocused={isFocused}
+                badge={route.name === "analytics" ? due : 0}
                 onPress={() => {
                   const event = navigation.emit({
                     type: "tabPress",

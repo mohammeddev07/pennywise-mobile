@@ -37,12 +37,31 @@ Use this index to instantly identify component locations, UI selectors, and veri
 - **UI selectors**: `sheet-drag-handle` view, `sheet-swipe` gesture, `Close` accessibility label.
 - **Verification Command**: `npm test -- --runInBand src/shared/ui src/features/books src/features/transactions`
 
-### Add-transaction categories
-- **Directory**: `src/features/transactions/`
-- **Entry Points**: `src/app/modals/add-transaction/details.tsx` (all eligible category chips), `src/app/modals/add-transaction/category.tsx` (searchable browser).
-- **Behavior**: refreshes categories on entry and shows every active category for the draft's book and transaction type, without an eight-category cap.
-- **UI selectors**: category chips expose their names as button accessibility labels; `Search categories` opens the full browser.
-- **Verification Command**: `npm test -- --runInBand src/features/transactions/__tests__/addTransactionFlow.test.tsx`
+### Add transaction (two steps)
+- **Directory**: `src/features/transactions/` (`addDraftStore.ts`, `history.ts`, `ui/PaymentMethodPicker.tsx`)
+- **Entry Points**: `src/app/modals/add-transaction/index.tsx` (amount; `?keep=1` edits a filled draft), `details.tsx` (title, category, date and time, payment, note), `category.tsx` (searchable browser), `success.tsx`.
+- **Behavior**: title and category are required. Details shows the four most used categories, `All N` and `New category`. Payment shows methods used before (cash if none); `Add` or a long press reveals the rest. The note stays behind `Add a note`. `Done` returns to the existing tabs.
+- **UI selectors**: category chips expose their names as button accessibility labels; `Date and time`; `Edit amount`.
+- **Verification Command**: `npx jest src/features/transactions/__tests__/addTransactionFlow.test.tsx src/features/transactions/__tests__/history.test.ts`
+
+### Home
+- **Directory**: `src/features/home/ui/` (`Seal.tsx`, `WeekTally.tsx`, `BudgetCarousel.tsx`)
+- **Entry Point**: `src/app/(tabs)/home.tsx`
+- **UI selectors**: `Total balance …`, `Spent today …`, `Switch to light mode` / `Switch to dark mode` (`src/features/settings/ui/ThemeToggle.tsx`).
+- **Verification Command**: `npx jest homeScreen`
+
+### Activity filters
+- **Entry Point**: `src/app/(tabs)/transactions.tsx`; every filter opens from `src/features/transactions/ui/ActivityFilterSheet.tsx`.
+- **Behavior**: one button shows the current range and filter count. Rows swipe left for Duplicate and Delete.
+- **UI selectors**: `Filters: …`, `Sort and export`, `Search transactions`, `Delete <title>`.
+- **Verification Command**: `npx jest src/features/transactions/__tests__/ActivityScreen.test.tsx`
+
+### Review (weekly review and repeating payments)
+- **Directory**: `src/features/review/` (`reviewModel.ts` compares with usual, `repeats.ts` finds repeating payments, `ui/ReviewPanel.tsx`)
+- **Entry Point**: `src/app/(tabs)/analytics.tsx`; `Trends` switches to the month/year explorer.
+- **Behavior**: computed on the device from existing endpoints, no AI. Usual is the middle earlier period, and needs history covering it. A payment is asked about from its expected day for two weeks; `Log it` prefills the add flow, `Ignore` skips that date only.
+- **Test IDs**: `review-panel`, `found-payments`. **Storage key**: `pennywise_review_v1`.
+- **Verification Command**: `npx jest src/features/review src/features/transactions/__tests__/insightsScreen.test.tsx`
 
 ### Profile organization and support contact
 - **Entry Point**: `src/app/(tabs)/settings.tsx`; account controls in `src/features/settings/ui/`; cash books in `src/features/books/ui/BookManagement.tsx`.

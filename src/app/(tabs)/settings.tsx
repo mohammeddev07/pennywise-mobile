@@ -19,6 +19,7 @@ import { useScreenPaddingX, useTabBarClearance } from "@/shared/ui/components/Sc
 import { useBooksStore } from "@/features/books/store";
 import { useSettingsStore } from "@/features/settings/store";
 import { useAuthStore } from "@/features/auth/store";
+import { useRepeatPayments } from "@/features/review/useDuePayments";
 import { useAppUpdates } from "@/features/app-updates/useAppUpdates";
 import { useUndoToastStore } from "@/shared/ui/state/useUndoToastStore";
 import { useExportToastStore } from "@/shared/ui/state/useExportToastStore";
@@ -174,6 +175,7 @@ function ProfileScreen() {
     ]);
   };
 
+  const repeats = useRepeatPayments();
   const email = user?.email ?? "Email unavailable";
 
   return (
@@ -258,6 +260,12 @@ function ProfileScreen() {
                 label="Categories & budgets"
                 value="Organize this book"
                 onPress={() => router.push("/(tabs)/categories")}
+              />
+              <SettingsRow
+                icon="time-outline"
+                label="Repeating payments"
+                value={repeats.length === 0 ? "None found yet" : `${repeats.length} tracked`}
+                onPress={() => router.push("/(tabs)/analytics")}
               />
               <SettingsRow
                 icon="download-outline"

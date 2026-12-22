@@ -32,6 +32,8 @@ import {
   LayoutGrid,
   Lock,
   LogOut,
+  Moon,
+  Sun,
   Mail,
   MessageSquare,
   MoreHorizontal,
@@ -64,7 +66,7 @@ import { tokens } from "@/shared/ui/theme/tokens";
 /**
  * The app's only icon set.
  *
- * Lucide, stroke 2.2, round caps and joins - one family, one stroke weight,
+ * Lucide, stroke 1.6, round caps and joins - one family, one stroke weight,
  * everywhere. Nothing else may import an icon library directly.
  *
  * Names are kept in the Ionicons vocabulary the app already speaks because
@@ -108,6 +110,8 @@ const MAP = {
   "lock-closed": Lock,
   "lock-closed-outline": Lock,
   "log-out-outline": LogOut,
+  "moon-outline": Moon,
+  "sunny-outline": Sun,
   "mail-outline": Mail,
   pencil: Pencil,
   search: Search,

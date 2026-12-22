@@ -15,7 +15,7 @@ import { Icon } from "./Icon";
 /**
  * The single chip in the product.
  *
- * `icon`/`iconColor` cover the category variant, `clearable` marks a filter
+ * `icon` covers the category variant, `clearable` marks a filter
  * that is dismissed by pressing it again. Screens must not hand-roll a second chip - if a new need appears,
  * it becomes a prop here so every chip keeps the same height, radius and
  * selected treatment.
@@ -28,24 +28,27 @@ export function FilterChip({
   active,
   onPress,
   icon,
-  iconColor,
+  onLongPress,
   clearable,
   /** `accent` selects in brand green; `income`/`expense` select semantically. */
   tone = "accent",
   role = "filter",
   style,
+  accessibilityLabel = label,
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
   icon?: string;
-  iconColor?: string;
+  onLongPress?: () => void;
   /** Show a × on the selected chip, for filters that toggle off on press. */
   clearable?: boolean;
   tone?: "accent" | "income" | "expense";
   /** `category` ticks on select; `filter` is silent. */
   role?: "filter" | "category";
   style?: object;
+  /** When the visible label alone does not say what the chip does. */
+  accessibilityLabel?: string;
 }) {
   const focus = useSharedValue(active ? 1 : 0);
 
@@ -63,17 +66,18 @@ export function FilterChip({
   // Selected fill/border cross-fade rather than snap, so switching a filter
   // reads as a quick shift in emphasis instead of a hard toggle.
   const colorStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(focus.value, [0, 1], [tokens.colors.surfaceAlt, `${selectedColor}1A`]),
+    backgroundColor: interpolateColor(focus.value, [0, 1], [`${tokens.colors.surface}`, `${selectedColor}1A`]),
     borderColor: interpolateColor(focus.value, [0, 1], [tokens.colors.stroke, `${selectedColor}66`]),
   }));
 
   return (
     <HapticPressable
       onPress={onPress}
+      onLongPress={onLongPress}
       haptic={role === "category" ? "selection" : "none"}
       pressScale={1}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: active }}
       accessibilityHint={clearable && active ? "Removes this filter" : undefined}
       android_ripple={{ color: tokens.colors.ripple, borderless: true }}
@@ -81,10 +85,8 @@ export function FilterChip({
         {
           height: tokens.layout.chipHeight,
           paddingHorizontal: tokens.space[4],
-          borderRadius: tokens.radii.pill,
-          // A selected chip is read by its ring as much as its fill, so the
-          // border is a touch heavier than a card hairline.
-          borderWidth: 1.5,
+          borderRadius: tokens.radii.md,
+          borderWidth: 1,
           flexDirection: "row",
           alignItems: "center",
         },
@@ -97,14 +99,14 @@ export function FilterChip({
           <Icon
             name={icon as any}
             size={tokens.icon.chip}
-            color={active ? selectedColor : (iconColor ?? tokens.colors.muted)}
+            color={active ? selectedColor : tokens.colors.muted}
           />
         </View>
       ) : null}
 
       <AppText
         variant="sm"
-        weight={active ? "bold" : "semibold"}
+        weight={active ? "semibold" : "medium"}
         numberOfLines={1}
         style={{ color: active ? selectedColor : tokens.colors.text }}
       >

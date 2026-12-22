@@ -68,7 +68,6 @@ export function CategoryFilterSheet({
                   key={c.id}
                   label={c.name}
                   icon={c.icon}
-                  iconColor={c.color}
                   active={selected.includes(c.id)}
                   role="category"
                   onPress={() => toggle(c.id)}

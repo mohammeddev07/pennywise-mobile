@@ -28,8 +28,8 @@ type Props = {
 };
 
 const springCfg = {
-  stiffness: 560,
-  damping: 46,
+  stiffness: 260,
+  damping: 34,
   mass: 0.9,
 };
 
@@ -95,7 +95,7 @@ function DigitWheel({
       fontSize,
       // Weight must come from the family: Android ignores fontWeight once a
       // named fontFamily is set, which previously rendered this at Regular.
-      fontFamily: numerals.bold,
+      fontFamily: numerals.light,
       letterSpacing: 0,
       color,
       includeFontPadding: false,
@@ -150,7 +150,7 @@ function StaticChar({
       <Text
         style={{
           fontSize,
-          fontFamily: numerals.bold,
+          fontFamily: numerals.light,
           letterSpacing: 0,
           color,
           includeFontPadding: false,

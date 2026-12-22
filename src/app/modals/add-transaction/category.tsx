@@ -51,7 +51,7 @@ function CatCard({
       <Card
         variant="surface"
         padding={16}
-        className="min-h-[112px]"
+        className="min-h-[96px]"
         style={{
           borderColor: active ? tokens.colors.accent : tokens.colors.stroke,
           backgroundColor: active ? `${tokens.colors.accent}14` : tokens.colors.surface,
@@ -60,9 +60,8 @@ function CatCard({
         <View className="flex-row items-center justify-between">
           <View
             className="h-10 w-10 items-center justify-center rounded-lg border border-stroke"
-            style={{ backgroundColor: `${item.color}22` }}
           >
-            <Icon name={item.icon as any} size={18} color={item.color} />
+            <Icon name={item.icon as any} size={18} color={tokens.colors.text} />
           </View>
 
           {active ? (
@@ -82,10 +81,6 @@ function CatCard({
           numberOfLines={1}
         >
           {item.name}
-        </AppText>
-
-        <AppText variant="sm" tone="muted" className="mt-1" numberOfLines={1}>
-          Tap to select
         </AppText>
       </Card>
     </HapticPressable>
@@ -236,18 +231,11 @@ function AddTransactionCategory() {
           </IconButton>
         }
       >
-        <View className="mt-2">
-          <AppText variant="caption" tone="muted" className="text-center">
-            {kind === "EXPENSE" ? "Expense" : "Income"} • Book-aware
-          </AppText>
-        </View>
-
-        {/* Search (contract: h=56, radius=16, paddingX=16) */}
         <View className="mt-5">
           <FormField
             value={query}
             onChangeText={setQuery}
-            placeholder="Search categories..."
+            placeholder="Search categories"
             autoCorrect={false}
             autoCapitalize="none"
           />
@@ -280,7 +268,7 @@ function AddTransactionCategory() {
           {/* Recent */}
           {query.trim().length === 0 ? (
             <View className="mt-5">
-              <AppText variant="xs" tone="muted" className="uppercase mb-3">
+              <AppText variant="xs" tone="muted" className="mb-3">
                 Recent
               </AppText>
 
@@ -306,7 +294,6 @@ function AddTransactionCategory() {
                         key={`recent_${c.id}_${c.name}`}
                         label={c.name}
                         icon={c.icon}
-                        iconColor={c.color}
                         active={c.id === selected}
                         onPress={() => choose(c.id, c.name)}
                       />

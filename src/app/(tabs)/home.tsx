@@ -1,40 +1,38 @@
 import { withBookScope } from "@/features/books/ui/BookScope";
 import { BookSwitcherPill } from "@/features/books/ui/BookSwitcherPill";
 import { useEffect, useMemo, useState } from "react";
-import { View, ScrollView } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 
 import { tokens } from "@/shared/ui/theme/tokens";
-import { Screen } from "@/shared/ui/components/Screen";
+import { Screen, useScreenPaddingX } from "@/shared/ui/components/Screen";
 import { Card } from "@/shared/ui/components/Card";
 import { AppText } from "@/shared/ui/components/AppText";
 import { EmptyState } from "@/shared/ui/components/EmptyState";
 import { Skeleton } from "@/shared/ui/components/Skeleton";
 import { TransactionRow } from "@/shared/ui/components/TransactionRow";
-import { IconButton } from "@/shared/ui/components/IconButton";
 import { SectionHeader } from "@/shared/ui/components/SectionHeader";
 import { HeroAmount, MoneyAmount } from "@/shared/ui/components/MoneyAmount";
-import { TrendAreaChart, type AreaPoint } from "@/shared/ui/components/TrendAreaChart";
-import { BreakdownRow } from "@/shared/ui/components/BreakdownRow";
 import { LinkButton } from "@/shared/ui/components/Button";
 import { Avatar } from "@/shared/ui/components/Avatar";
-import { Icon } from "@/shared/ui/components/Icon";
+import { BudgetCarousel } from "@/features/home/ui/BudgetCarousel";
+import { Seal } from "@/features/home/ui/Seal";
+import { WeekTally, type TallyDay } from "@/features/home/ui/WeekTally";
+import { ThemeToggle } from "@/features/settings/ui/ThemeToggle";
 
 import { useAuthStore } from "@/features/auth/store";
 import { useBooksStore } from "@/features/books/store";
-import { useCategoriesStore } from "@/features/categories/store";
 import { useWindowAnalysis, useRecentTransactions } from "@/features/transactions/queries";
-import { addDaysYmd, todayInTimeZone, ymdToLocalDate } from "@/shared/utils/ledgerDate";
+import { addDaysYmd, todayInTimeZone } from "@/shared/utils/ledgerDate";
 import { useBudgetsStore } from "@/features/budgets/store";
 import { useSettingsStore } from "@/features/settings/store";
 import * as summaryApi from "@/shared/api/summary";
 import { currencySymbol, formatCurrency, formatCurrencyDigits } from "@/shared/utils/formatCurrency";
 import { balanceColor } from "@/shared/ui/theme/money";
 import { useUndoToastStore } from "@/shared/ui/state/useUndoToastStore";
-import { withAlpha } from "@/shared/ui/theme/color";
 import { useCountUp } from "@/shared/ui/utils/useCountUp";
 import { markLaunch } from "@/shared/launchTiming";
 import { useHomeSnapshot, useSaveHomeSnapshot } from "@/features/home-snapshot/useHomeSnapshot";
@@ -44,121 +42,18 @@ function nowMonthKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
-/**
- * The greeting is one of exactly four places the product allows an emoji (the
- * others are the success sub-line, empty states and the note placeholder), and
- * it doubles as a non-text cue for the time of day.
- */
 function greeting(now = new Date()) {
   const h = now.getHours();
-  if (h < 12) return { emoji: "\u{1F305}", text: "Good morning" };
-  if (h < 18) return { emoji: "\u2600\uFE0F", text: "Good afternoon" };
-  return { emoji: "\u{1F319}", text: "Good evening" };
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
-type BudgetItem = {
-  categoryId: string;
-  categoryName: string;
-  spentMinor: number;
-  budgetMinor: number;
-};
-
-/** A budget's progress, as a compact tile in the horizontal budgets rail. */
-function BudgetPreview({ item, currency }: { item: BudgetItem; currency: string }) {
-  const remaining = item.budgetMinor - item.spentMinor;
-  const progress = Math.min(1, item.spentMinor / Math.max(1, item.budgetMinor));
-  const over = remaining < 0;
-  const barColor = over ? tokens.colors.danger : tokens.colors.accent;
-
-  return (
-    <Card variant="surface" padding={16} style={{ width: 200 }}>
-      <AppText variant="sm" weight="semibold" numberOfLines={1}>
-        {item.categoryName}
-      </AppText>
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "baseline",
-          gap: tokens.space[1],
-          marginTop: tokens.space[1],
-        }}
-      >
-        <MoneyAmount
-          value={formatCurrency(item.spentMinor, currency, 0)}
-          tone="neutral"
-          size="sm"
-          weight="semibold"
-          color={tokens.colors.muted}
-        />
-        <AppText variant="xs" tone="muted" numberOfLines={1}>
-          SPENT
-        </AppText>
-      </View>
-
-      <View
-        style={{
-          height: 6,
-          marginTop: tokens.space[4],
-          borderRadius: tokens.radii.pill,
-          backgroundColor: tokens.colors.neutralSoft,
-          overflow: "hidden",
-        }}
-      >
-        <View
-          style={{
-            width: `${Math.round(progress * 100)}%`,
-            height: 6,
-            borderRadius: tokens.radii.pill,
-            backgroundColor: barColor,
-          }}
-        />
-      </View>
-
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "baseline",
-          gap: tokens.space[1],
-          marginTop: tokens.space[3],
-        }}
-      >
-        <MoneyAmount
-          value={formatCurrency(Math.abs(remaining), currency, 0)}
-          tone="neutral"
-          size="sm"
-          color={barColor}
-        />
-        <AppText variant="sm" weight="semibold" style={{ color: barColor }}>
-          {over ? "over" : "left"}
-        </AppText>
-      </View>
-    </Card>
-  );
-}
-
-/** This month's money in or out, with its direction as an icon so color is never the only cue. */
 function FlowStat({ kind, label, value }: { kind: "INCOME" | "EXPENSE"; label: string; value: string }) {
-  const color = kind === "INCOME" ? tokens.colors.income : tokens.colors.danger;
   return (
-    <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: tokens.space[3] }}>
-      <View
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: withAlpha(color, 0.14),
-        }}
-      >
-        <Icon name={kind === "INCOME" ? "trending-up" : "trending-down"} size={18} color={color} />
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <AppText variant="caption" tone="muted" numberOfLines={1}>
-          {label}
-        </AppText>
-        <MoneyAmount value={value} kind={kind} size="sm" weight="semibold" />
-      </View>
+    <View style={{ flex: 1, minWidth: 0 }}>
+      <AppText variant="sm" tone="muted" numberOfLines={1}>
+        {label}
+      </AppText>
+      <MoneyAmount value={value} {...(kind === "INCOME" ? { kind } : { tone: "neutral" as const })} size="lg" style={{ marginTop: 2 }} />
     </View>
   );
 }
@@ -170,8 +65,8 @@ function SpendShare({ spent, income }: { spent: number; income: number }) {
   const color = over ? tokens.colors.danger : share > 0.8 ? tokens.colors.warning : tokens.colors.accent;
   return (
     <View style={{ marginTop: tokens.space[4] }}>
-      <View style={{ height: 6, borderRadius: tokens.radii.pill, backgroundColor: tokens.colors.neutralSoft, overflow: "hidden" }}>
-        <View style={{ width: `${Math.min(100, Math.round(share * 100))}%`, height: 6, borderRadius: tokens.radii.pill, backgroundColor: color }} />
+      <View style={{ height: 3, borderRadius: tokens.radii.pill, backgroundColor: tokens.colors.neutralSoft, overflow: "hidden" }}>
+        <View style={{ width: `${Math.min(100, Math.round(share * 100))}%`, height: 3, borderRadius: tokens.radii.pill, backgroundColor: color }} />
       </View>
       <AppText variant="caption" tone="muted" style={{ marginTop: tokens.space[2] }}>
         {over ? `Spent ${Math.round((share - 1) * 100)}% more than you earned this month` : `${Math.round(share * 100)}% of this month's income spent`}
@@ -182,12 +77,12 @@ function SpendShare({ spent, income }: { spent: number; income: number }) {
 
 function Home() {
   const router = useRouter();
+  const paddingX = useScreenPaddingX();
 
   const user = useAuthStore((s) => s.user);
   const selectedBookId = useBooksStore((s) => s.selectedBookId);
   const books = useBooksStore((s) => s.books);
   const ensureBook = useBooksStore((s) => s.ensureBook);
-  const categories = useCategoriesStore((s) => s.categories);
   const budgets = useBudgetsStore((s) => s.budgets);
   const primaryCurrency = useSettingsStore((s) => s.primaryCurrency);
   const savedName = useSettingsStore((s) => s.displayName);
@@ -275,15 +170,15 @@ function Home() {
   });
 
   const weekQuery = useWindowAnalysis(weekWindow, "DAY", undefined, snap && { data: snap.weekAnalysis, updatedAt: snap.savedAt });
-  const weekSpend = useMemo<AreaPoint[]>(() => {
-    const byDay = new Map((weekQuery.data?.buckets ?? []).map((b) => [b.key, b.expenseTotalMinor]));
+  const week = useMemo<TallyDay[]>(() => {
+    const byDay = new Map((weekQuery.data?.buckets ?? []).map((b) => [b.key, b]));
     return Array.from({ length: 7 }, (_, i) => {
       const day = addDaysYmd(weekWindow.startDate, i);
-      return { label: format(ymdToLocalDate(day), "EEEEE"), value: byDay.get(day) ?? 0 };
+      return { day, count: byDay.get(day)?.count ?? 0, spentMinor: byDay.get(day)?.expenseTotalMinor ?? 0 };
     });
   }, [weekQuery.data, weekWindow]);
-
-  const weekTotal = useMemo(() => weekSpend.reduce((sum, d) => sum + d.value, 0), [weekSpend]);
+  const weekEntries = week.reduce((sum, d) => sum + d.count, 0);
+  const countedToday = useCountUp(weekQuery.data ? week[6].spentMinor : undefined);
 
   const budgetItems = useMemo(() => {
     const apiItems =
@@ -310,24 +205,6 @@ function Home() {
       }))
       .sort((a, b) => b.spentMinor / Math.max(1, b.budgetMinor) - a.spentMinor / Math.max(1, a.budgetMinor));
   }, [budgets, currentMonth, selectedBookId, summaryQuery.data?.byCategory]);
-
-  // Top spending comes from the same verified monthly summary Insights uses,
-  // so the two screens can never disagree.
-  const topSpending = useMemo(() => {
-    const rows =
-      summaryQuery.data?.byCategory
-        .filter((item) => item.type === "EXPENSE" && item.totalMinor > 0)
-        .map((item) => ({
-          id: item.categoryId,
-          name: item.categoryName,
-          minor: item.totalMinor,
-          color: categories.find((c) => c.id === item.categoryId)?.color ?? tokens.colors.accent,
-          icon: categories.find((c) => c.id === item.categoryId)?.icon,
-        }))
-        .sort((a, b) => b.minor - a.minor) ?? [];
-    const total = rows.reduce((sum, r) => sum + r.minor, 0);
-    return { rows: rows.slice(0, 4), total };
-  }, [categories, summaryQuery.data?.byCategory]);
 
   const recentQuery = useRecentTransactions(4, undefined, snap && { data: snap.recent, updatedAt: snap.savedAt });
   const recentTransactions = recentQuery.data ?? [];
@@ -379,26 +256,20 @@ function Home() {
   const hasBalance = balanceMinor !== undefined;
   useEffect(() => { if (hasBalance) markLaunch("home: first render with data"); }, [hasBalance]);
 
-  const { emoji, text: greetingText } = greeting();
-
   return (
-    <Screen scroll bottom="tab" ambient="accent">
+    <Screen scroll bottom="tab">
       {/* Greeting */}
       <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Avatar seed={avatarSeed} size={52} onShuffle={shuffleAvatar} />
+        <Avatar seed={avatarSeed} size={44} onShuffle={shuffleAvatar} />
         <View style={{ flex: 1, marginLeft: tokens.space[3] }}>
           <AppText variant="sm" tone="muted">
-            {emoji} {greetingText},
+            {greeting()}
           </AppText>
           <AppText variant="xl" numberOfLines={1}>
             {displayName}
           </AppText>
         </View>
-        <IconButton
-          icon="settings-outline"
-          accessibilityLabel="Settings"
-          onPress={() => router.push("/(tabs)/settings")}
-        />
+        <ThemeToggle />
       </View>
 
       <BookSwitcherPill />
@@ -436,7 +307,7 @@ function Home() {
           {/* Balance - the single strongest element on the screen. */}
           <View style={{ marginTop: tokens.space[5] }}>
             {balanceQuery.isPending ? (
-              <Skeleton height={210} borderRadius={tokens.radii.xl} />
+              <Skeleton height={196} />
             ) : balanceMinor === undefined ? (
               <Card variant="surface" padding={20}>
                 <EmptyState
@@ -451,123 +322,60 @@ function Home() {
                 />
               </Card>
             ) : (
-              <View
-                style={{
-                  borderRadius: tokens.radii.xl,
-                  overflow: "hidden",
-                  backgroundColor: tokens.colors.surface,
-                  borderWidth: 1,
-                  borderColor: tokens.colors.stroke,
-                  borderTopColor: tokens.colors.edgeHighlight,
-                }}
-              >
-                <LinearGradient
-                  colors={[withAlpha(tokens.colors.accent, 0.16), withAlpha(tokens.colors.accent, 0)]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={{ padding: tokens.space[5] }}
+              <Animated.View entering={FadeIn.duration(tokens.motion.base)}>
+                {/* A long amount reaches the seal, so it steps back to stay readable. */}
+                <View
+                  pointerEvents="none"
+                  accessibilityElementsHidden
+                  importantForAccessibility="no-hide-descendants"
+                  style={{ position: "absolute", right: -56, top: -16, opacity: week[6].spentMinor >= 100_000 ? 0.25 : 0.8 }}
                 >
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space[2] }}>
-                    <AppText variant="xs" tone="muted">
-                      TOTAL BALANCE
-                    </AppText>
-                    <View
-                      style={{
-                        paddingHorizontal: tokens.space[2],
-                        paddingVertical: 2,
-                        borderRadius: tokens.radii.pill,
-                        backgroundColor: tokens.colors.neutralSoft,
-                      }}
-                    >
-                      <AppText variant="xs" tone="muted">
-                        {dashboardCurrency}
-                      </AppText>
-                    </View>
-                  </View>
-                  <View style={{ marginTop: tokens.space[2] }}>
-                    {/*
-                      `countedBalance` animates; the accessibility label states the
-                      settled value so a screen reader never reads a mid-animation number.
-                    */}
-                    <HeroAmount
-                      value={formatCurrencyDigits(countedBalance, dashboardCurrency)}
-                      symbol={currencySymbol(dashboardCurrency)}
-                      size={52}
-                      color={balanceColor(balanceMinor)}
-                      accessibilityLabel={`Total balance ${formatCurrency(balanceMinor, dashboardCurrency)}`}
-                    />
-                  </View>
-
-                  <View style={{ height: 1, backgroundColor: tokens.colors.divider, marginTop: tokens.space[5] }} />
-
-                  {incomeMinor === undefined || expenseMinor === undefined ? (
-                    <View style={{ marginTop: tokens.space[4] }}>
-                      <Skeleton height={44} borderRadius={12} />
-                    </View>
-                  ) : (
-                    <>
-                      <View style={{ flexDirection: "row", marginTop: tokens.space[4], gap: tokens.space[3] }}>
-                        <FlowStat kind="INCOME" label={`Income · ${monthShort}`} value={formatCurrency(incomeMinor, dashboardCurrency)} />
-                        <FlowStat kind="EXPENSE" label={`Spent · ${monthShort}`} value={formatCurrency(expenseMinor, dashboardCurrency)} />
-                      </View>
-                      {incomeMinor > 0 ? <SpendShare spent={expenseMinor} income={incomeMinor} /> : null}
-                    </>
-                  )}
-                </LinearGradient>
-              </View>
+                  {weekQuery.data ? <Seal entries={weekEntries} color={tokens.colors.foil} /> : null}
+                </View>
+                <AppText variant="sm" tone="muted">
+                  Spent today
+                </AppText>
+                <View style={{ marginTop: tokens.space[1] }}>
+                  {/* The label states the settled figure, so a screen reader never reads a mid-count number. */}
+                  <HeroAmount
+                    value={formatCurrencyDigits(countedToday, dashboardCurrency)}
+                    symbol={currencySymbol(dashboardCurrency)}
+                    size={52}
+                    accessibilityLabel={`Spent today ${formatCurrency(week[6].spentMinor, dashboardCurrency)}`}
+                  />
+                </View>
+                <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[5] }}>
+                  Balance
+                </AppText>
+                <View accessible accessibilityLabel={`Total balance ${formatCurrency(balanceMinor, dashboardCurrency)}`}>
+                  <MoneyAmount value={formatCurrency(Math.round(countedBalance), dashboardCurrency)} tone="neutral" size="xl" color={balanceColor(balanceMinor)} style={{ marginTop: 2 }} />
+                </View>
+              </Animated.View>
             )}
           </View>
 
-          {/* Weekly spend */}
           <View style={{ marginTop: tokens.space[7] }}>
-            <SectionHeader
-              title="This week"
-              action={
-                <View style={{ flexDirection: "row", alignItems: "baseline", gap: tokens.space[1] }}>
-                  <MoneyAmount
-                    value={formatCurrency(weekTotal, dashboardCurrency)}
-                    tone="neutral"
-                    size="sm"
-                    weight="semibold"
-                    color={tokens.colors.muted}
-                  />
-                  <AppText variant="sm" tone="muted">
-                    spent
-                  </AppText>
-                </View>
-              }
-            />
-            <Card variant="surface" padding={12} style={{ marginTop: tokens.space[3] }}>
-              <TrendAreaChart
-                data={weekSpend}
-                height={190}
-                formatValue={(minor) => formatCurrency(minor, dashboardCurrency)}
-                accessibilityLabel={`Spending over the last seven days. ${weekSpend.map((p) => `${p.label} ${formatCurrency(p.value, dashboardCurrency)}`).join(", ")}`}
-              />
-            </Card>
+            {weekQuery.data ? <WeekTally days={week} money={(minor) => formatCurrency(minor, dashboardCurrency)} /> : weekQuery.isPending ? <Skeleton height={96} /> : null}
           </View>
 
-          {/* Top spending */}
-          {topSpending.rows.length > 0 ? (
+          {/* This month */}
+          {incomeMinor === undefined || expenseMinor === undefined ? (
+            summaryQuery.isPending ? <Skeleton height={64} style={{ marginTop: tokens.space[7] }} /> : null
+          ) : (
             <View style={{ marginTop: tokens.space[7] }}>
-              <SectionHeader
-                title="Top spending"
-                action={
-                  <LinkButton label="Insights" onPress={() => router.push("/(tabs)/analytics")} />
-                }
-              />
-              <Card variant="surface" padding={12} style={{ marginTop: tokens.space[3] }}>
-                {topSpending.rows.map((row) => (
-                  <BreakdownRow
-                    key={row.id}
-                    name={row.name}
-                    icon={row.icon}
-                    color={row.color}
-                    amount={formatCurrency(row.minor, dashboardCurrency)}
-                    share={topSpending.total > 0 ? row.minor / topSpending.total : 0}
-                  />
-                ))}
-              </Card>
+              <View style={{ flexDirection: "row", gap: tokens.space[4] }}>
+                <FlowStat kind="EXPENSE" label={`Spent in ${monthShort}`} value={formatCurrency(expenseMinor, dashboardCurrency)} />
+                <FlowStat kind="INCOME" label={`Income in ${monthShort}`} value={formatCurrency(incomeMinor, dashboardCurrency)} />
+              </View>
+              {incomeMinor > 0 ? <SpendShare spent={expenseMinor} income={incomeMinor} /> : null}
+            </View>
+          )}
+
+          {/* Budgets */}
+          {budgetItems.length > 0 ? (
+            <View style={{ marginTop: tokens.space[7] }}>
+              <SectionHeader title="Budgets" action={<LinkButton label="Manage" onPress={() => router.push("/(tabs)/categories")} />} />
+              <BudgetCarousel items={budgetItems.slice(0, 6)} money={(minor) => formatCurrency(minor, dashboardCurrency)} inset={paddingX} />
             </View>
           ) : null}
 
@@ -591,7 +399,7 @@ function Home() {
                 />
               </View>
             ) : (
-              <Card variant="surface" padding={12} style={{ marginTop: tokens.space[3] }}>
+              <View style={{ marginTop: tokens.space[1] }}>
                 {recentTransactions.map((tx, index) => (
                   <View key={tx.id}>
                     <TransactionRow item={tx} enableActions={false} embedded />
@@ -600,34 +408,10 @@ function Home() {
                     ) : null}
                   </View>
                 ))}
-              </Card>
+              </View>
             )}
           </View>
 
-          {/* Budgets */}
-          {budgetItems.length > 0 ? (
-            <View style={{ marginTop: tokens.space[7] }}>
-              <SectionHeader
-                title="Budgets"
-                action={
-                  <LinkButton label="Manage" onPress={() => router.push("/(tabs)/categories")} />
-                }
-              />
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{
-                  gap: tokens.space[3],
-                  paddingTop: tokens.space[4],
-                  paddingRight: tokens.space[5],
-                }}
-              >
-                {budgetItems.slice(0, 6).map((item) => (
-                  <BudgetPreview key={item.categoryId} item={item} currency={dashboardCurrency} />
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
         </>
       )}
     </Screen>

@@ -39,7 +39,8 @@ function withNow(value: Date) {
 }
 
 type Props = {
-  mode: "date" | "time";
+  /** `datetime` is one field that asks for both; on Android the clock follows the calendar. */
+  mode: "date" | "time" | "datetime";
   label: string;
   value: Date;
   onChange: (next: Date) => void;
@@ -47,7 +48,7 @@ type Props = {
 };
 
 /**
- * One inline field - "Date" or "Time" - that opens its own picker without
+ * One inline field - date, time or both - that opens its own picker without
  * leaving the screen. Replaces the old combined "Date & Time" row that pushed
  * a separate route.
  *
@@ -70,14 +71,25 @@ export function DateTimeField({ mode, label, value, onChange, style }: Props) {
   const [visible, setVisible] = useState(false);
 
   const isToday = mode === "date" && isSameDay(value, new Date());
+  const text = mode === "date" ? dateLabel(value) : mode === "time" ? timeLabel(value) : `${dateLabel(value)}, ${timeLabel(value)}`;
+  const name = mode === "date" ? "Date" : mode === "time" ? "Time" : "Date and time";
 
   const openPicker = () => {
     if (Platform.OS === "android") {
       DateTimePickerAndroid.open({
         value,
-        mode,
-        onChange: (_event: DateTimePickerEvent, selected?: Date) => {
-          if (selected) onChange(selected);
+        mode: mode === "time" ? "time" : "date",
+        onChange: (event: DateTimePickerEvent, selected?: Date) => {
+          if (!selected || event.type === "dismissed") return;
+          onChange(selected);
+          if (mode !== "datetime") return;
+          DateTimePickerAndroid.open({
+            value: selected,
+            mode: "time",
+            onChange: (timeEvent: DateTimePickerEvent, withTime?: Date) => {
+              if (withTime && timeEvent.type !== "dismissed") onChange(withTime);
+            },
+          });
         },
       });
       return;
@@ -88,7 +100,7 @@ export function DateTimeField({ mode, label, value, onChange, style }: Props) {
   return (
     <View style={style}>
       <AppText variant="xs" tone="muted" style={{ marginBottom: tokens.space[2] }}>
-        {label.toUpperCase()}
+        {label}
       </AppText>
       <HapticPressable
         onPress={openPicker}
@@ -96,7 +108,7 @@ export function DateTimeField({ mode, label, value, onChange, style }: Props) {
         pressScale={0.995}
         pressOpacity={1}
         accessibilityRole="button"
-        accessibilityLabel={`${label}: ${mode === "date" ? dateLabel(value) : timeLabel(value)}`}
+        accessibilityLabel={`${label}: ${text}`}
         android_ripple={{ color: tokens.colors.ripple }}
         style={{
           height: tokens.layout.controlHeight,
@@ -110,12 +122,12 @@ export function DateTimeField({ mode, label, value, onChange, style }: Props) {
         }}
       >
         <Icon
-          name={mode === "date" ? "calendar-outline" : "time-outline"}
+          name={mode === "time" ? "time-outline" : "calendar-outline"}
           size={tokens.icon.row}
           color={tokens.colors.muted}
         />
         <AppText variant="base" numberOfLines={1} style={{ flex: 1, marginLeft: tokens.space[3] }}>
-          {mode === "date" ? dateLabel(value) : timeLabel(value)}
+          {text}
         </AppText>
       </HapticPressable>
 
@@ -123,10 +135,10 @@ export function DateTimeField({ mode, label, value, onChange, style }: Props) {
         <BottomSheetModal
           visible={visible}
           onClose={() => setVisible(false)}
-          title={mode === "date" ? "Date" : "Time"}
+          title={name}
           rightAction={
             <HapticPressable
-              onPress={() => onChange(mode === "date" ? withToday(value) : withNow(value))}
+              onPress={() => onChange(mode === "date" ? withToday(value) : mode === "time" ? withNow(value) : new Date())}
               haptic="selection"
               pressScale={0.97}
               accessibilityRole="button"
@@ -147,7 +159,10 @@ export function DateTimeField({ mode, label, value, onChange, style }: Props) {
           footer={<Button label="Done" onPress={() => setVisible(false)} size="lg" />}
         >
           {Platform.OS === "web" ? (
-            <WebDateInput mode={mode} value={value} onChange={onChange} />
+            <View style={{ gap: tokens.space[3] }}>
+              {mode === "time" ? null : <WebDateInput mode="date" value={value} onChange={onChange} />}
+              {mode === "date" ? null : <WebDateInput mode="time" value={value} onChange={onChange} />}
+            </View>
           ) : (
             <DateTimePicker
               value={value}

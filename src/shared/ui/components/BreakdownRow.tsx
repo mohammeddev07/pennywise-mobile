@@ -59,11 +59,11 @@ export function BreakdownRow({
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         {icon ? (
           <View style={{ marginRight: tokens.space[3] }}>
-            <CategoryIcon icon={icon} color={color} size={30} />
+            <CategoryIcon icon={icon} size={30} />
           </View>
         ) : null}
         {/* Two lines: a long category name wraps instead of hiding behind an ellipsis. */}
-        <AppText variant="base" weight="semibold" numberOfLines={2} style={{ flex: 1, minWidth: 0, paddingRight: tokens.space[3] }}>
+        <AppText variant="base" weight="medium" numberOfLines={2} style={{ flex: 1, minWidth: 0, paddingRight: tokens.space[3] }}>
           {name}
         </AppText>
         <View style={{ flexShrink: 0 }}>
@@ -74,7 +74,7 @@ export function BreakdownRow({
       {raw === null ? null : (
         <View
           style={{
-            height: 6,
+            height: 3,
             marginTop: tokens.space[3],
             borderRadius: tokens.radii.pill,
             backgroundColor: tokens.colors.neutralSoft,
@@ -85,7 +85,7 @@ export function BreakdownRow({
             <View
               style={{
                 width: `${Math.max(2, Math.min(100, raw))}%`,
-                height: 6,
+                height: 3,
                 borderRadius: tokens.radii.pill,
                 backgroundColor: color,
               }}

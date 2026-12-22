@@ -76,11 +76,11 @@ export function FormField({
           }}
         >
           <AppText variant="xs" tone="muted">
-            {label.toUpperCase()}
+            {label}
           </AppText>
           {hint ? (
             <AppText variant="xs" tone="subtle">
-              {hint.toUpperCase()}
+              {hint}
             </AppText>
           ) : null}
         </View>

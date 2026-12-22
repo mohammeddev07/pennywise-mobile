@@ -41,52 +41,22 @@ for computed or dynamic values**. Both are correct; a local token re-map is not.
 
 ## 2. Color
 
-PennyWise is **dark-first**. There is no light theme: `app.json` sets
-`userInterfaceStyle: "dark"` so native chrome (pickers, alerts, splash) matches,
-and `getNavTheme()` starts from `DarkTheme` so no white frame flashes between
-screens.
+Graphite surfaces, platinum detail, one green. Dark and light share every rule;
+exact values live in `darkTokens` and `lightColors` in `tokens.ts`.
 
-### Elevation ladder
+| Token                          | Dark                  | Light                 | Use                                   |
+| ------------------------------ | --------------------- | --------------------- | ------------------------------------- |
+| `app`                          | `#17181B`             | `#F2F3F4`             | Screen background                     |
+| `surface` / `card`             | `#202225`             | `#FFFFFF`             | Cards, inputs, keypad keys            |
+| `surfaceAlt`                   | `#292C30`             | `#E8EAED`             | Secondary buttons, toasts, menus      |
+| `text` / `muted` / `subtle`    | `#F1F1F0` / `#ADB1B7` / `#969BA3` | `#1A1C1F` / `#474B52` / `#5F646C` | Text ladder, all 4.5:1 or better |
+| `foil`                         | `#CBD3DC`             | `#4A5665`             | Platinum: the seal, bars, active tab  |
+| `accent`                       | `#7CC9A0`             | `#1F6B49`             | Primary action, selection             |
+| `progress`                     | `#2C5FD0`             | `#2C5FD0`             | A primary button while it is working  |
+| `danger`                       | `#EB958B`             | `#A43A30`             | Over budget, negative balance, errors |
 
-Four surfaces, and nothing in between. Depth is carried by surface color and a
-hairline, never by a shadow.
-
-| Token              | Value     | Use                                          |
-| ------------------ | --------- | -------------------------------------------- |
-| `app`              | `#0B0D0F` | Screen background                            |
-| `surface` / `card` | `#121518` | Cards, rows, inputs, keypad keys             |
-| `surfaceAlt`       | `#181C20` | Bottom navigation, toast, secondary buttons  |
-| `surfacePressed`   | `#20252A` | Pressed state for any of the above           |
-| `onAccent`         | `#0B0D0F` | Text/icons **on** brand green                |
-
-### Text and hairlines
-
-| Token     | Value       | Use                                        |
-| --------- | ----------- | ------------------------------------------ |
-| `text`    | `#F5F7F8`   | Primary text                               |
-| `muted`   | `#98A2AD`   | Secondary text, inactive nav, icons        |
-| `subtle`  | `#7D8791`   | Tertiary: placeholders, hints, locks. 5.0:1 on `surface` (was `#66707A`, 3.6:1) |
-| `stroke`  | `#FFFFFF12` | Borders (7%)                               |
-| `divider` | `#FFFFFF0F` | In-card separators (6%)                    |
-
-### Brand and status
-
-| Token           | Value     | Use                                   |
-| --------------- | --------- | ------------------------------------- |
-| `accent`        | `#00C805` | Primary action, active nav, selection |
-| `accentPressed` | `#00A804` | Pressed primary                       |
-| `income`        | `#51D99B` | Positive money                        |
-| `danger`        | `#FF6B67` | Negative money, destructive, errors   |
-| `warning`       | `#F5A524` | Warnings                              |
-
-**Green is not decoration.** It marks a primary action, the active tab, a
-selected control, or a positive state - nothing else. No glow on ordinary
-buttons or cards.
-
-Tints (`greenSoft`, `incomeSoft`, `redSoft`, `amberSoft`, `blueSoft`,
-`purpleSoft`, `neutralSoft`) are 12% alpha washes rather than pastel fills, so
-they sit correctly on any of the four surfaces. Never use a tint as a text
-color.
+**Green is not decoration.** It marks a primary action, a selected control, or
+income. Category icons are bare outlines in the text color; hue never identifies one.
 
 Ripple: `colors.ripple` on dark surfaces, `colors.rippleOnAccent` on green ones.
 Never hardcode a ripple color.
@@ -100,7 +70,7 @@ Never hardcode a ripple color.
 | Meaning                         | Color           | Helper                   |
 | ------------------------------- | --------------- | ------------------------ |
 | Income amount                   | `#51D99B` green | `amountColor("INCOME")`  |
-| Expense amount                  | `#FF6B67` red   | `amountColor("EXPENSE")` |
+| Expense amount                  | `text`, with `−` | `amountColor("EXPENSE")` |
 | Balance / net, positive or zero | `text`          | `balanceColor(minor)`    |
 | Balance / net, negative         | `#FF6B67` red   | `balanceColor(minor)`    |
 | Untouched amount being typed    | `subtle`        | `AmountInput` handles it |
@@ -109,16 +79,8 @@ Never hardcode a ripple color.
 `MoneyAmount`, which prints a `+` or `−` alongside the color. Direction is
 readable without perceiving hue.
 
-**Expense is red everywhere** a signed amount is shown: transaction list, detail,
-totals, add flow, success. A _balance_ is not an income or an expense - it stays
-neutral when positive, because green on every positive balance is noise.
-
-> **Known tension.** The earlier reference mocks (`Light_design/`, since removed from the repo) keep expenses
-> near-black and reserve red for alerts (overspend, negative balance), which is
-> the mainstream finance convention. Red-for-all-expenses was an explicit product
-> decision. It is implemented through `amountColor()` alone, so reverting to the
-> reference behavior is a one-line change in `money.ts` - do not scatter the
-> decision back out into screens.
+Spending is neutral and red is kept for something wrong: over budget, a negative
+balance, an error. Change it only in `money.ts`.
 
 ---
 
@@ -183,62 +145,16 @@ weights: `light` `regular` `medium` `semibold` `bold` `extrabold`.
 
 ## 4. Spacing
 
-Allowed values only: **`0, 4, 8, 12, 16, 20, 24, 32, 40`** - `tokens.space[0…8]`.
-Anything else is a bug.
-
-| Context                    | Value                  |
-| -------------------------- | ---------------------- |
-| Screen horizontal padding  | 24 (20 under 360dp)    |
-| Card padding               | 20                     |
-| Dense row vertical padding | 12                     |
-| Gap between form fields    | 24                     |
-| Section gap                | 28–32                  |
-| List row height            | 72                     |
-| Chip / horizontal list gap | 8                      |
-| Bottom tab clearance       | `useTabBarClearance()` |
-
-Gutters: 20 under 360dp, 24 on phones, 32 from 600dp (`useScreenPaddingX()`).
-Screens must not hardcode either the gutter or the tab clearance - take them
-from `useScreenPaddingX()` and `useTabBarClearance()` (both exported by
-`Screen`), so a small-handset tightening or a nav height change lands
-everywhere at once.
-
-## 5. Radius
-
-Allowed values only: **`14, 18, 22, 28, 32, 9999`** - `tokens.radii`.
-**Nothing in the app corners tighter than 14.**
-(Tailwind names differ from token names: Tailwind `lg`=22 is `radii.md`, `xl`=28 is `radii.lg`, `2xl`=32 is `radii.xl`. Prefer tokens in `style`.)
-
-| Element                              | Radius                 |
-| ------------------------------------ | ---------------------- |
-| Small chips, tiny tiles              | 14 (`sm`)              |
-| Keypad keys                          | 22 (`key`)             |
-| Inputs, fields                       | 22 (`md`)              |
-| Cards, list containers               | 28 (`lg`)              |
-| Sheets                               | 32 (`xl`)              |
-| Pills, buttons, chips, the dock      | 9999 (`pill`)          |
+Allowed values only, from `tokens.radii`: `sm` 8, `key` and `md` 12, `lg` 14,
+`xl` 20, `pill` 9999. Chips, buttons and inputs use `md`, cards `lg`, sheets `xl`.
 
 Visually equivalent components must share a radius. If two things look like the
 same kind of object, they are the same radius.
 
-## 6. Depth - layers and glow, never shadows
+## 6. Depth - layers, never shadows or glow
 
-**There are zero black drop shadows in the app.** `tokens.elevation.*` paints
-nothing and is kept only so existing call sites stay valid.
-
-Depth comes from three things:
-
-1. **The four-layer surface stack** - `app` → `surface` → `surfaceAlt` →
-   `surfacePressed`. Nothing may invent a background between two steps.
-2. **A 1px top-edge highlight** (`colors.edgeHighlight`) on a raised surface -
-   a card's top border, a keypad key's lit edge. Never a full outline.
-3. **Glow, reserved for the accent** - `tokens.glow.{accent,accentSoft,success,danger}`,
-   with a zero offset so the light reads as a bloom.
-
-Glow is allowed on exactly four things: the add button, a live primary CTA,
-the success check, and the highlighted chart bar. An ordinary card, row, chip
-or secondary button never blooms, and a disabled button never blooms.
-
+Depth comes from the surface ladder and hairlines. `tokens.elevation.*` and
+`tokens.glow.*` paint nothing and are kept so existing call sites stay valid.
 The bottom navigation is the one place that blurs what scrolls beneath it.
 
 Not every section needs a card.
@@ -266,6 +182,8 @@ shifts). On web every `HapticPressable` draws a 2px accent inset ring for keyboa
 (`:focus-visible`) focus only.
 
 ## 7b. Motion
+
+`InkOverlay` (theme and add button), `DecodeText`, `OriginMenu` and `ToastFrame` are the shared effects; reuse them.
 
 `tokens.motion` carries the durations, `tokens.spring` the spring presets
 (`snappy` 380/22 · `gentle` 260/28 · `bouncy` 260/12, plus per-control tunings).
@@ -302,7 +220,7 @@ field focus, and the success screen's own buttons (the save already fired).
 
 ## 7d. Icons
 
-One family: **Lucide**, stroke 2.2, round caps and joins, behind
+One family: **Lucide**, stroke 1.6, round caps and joins, behind
 `shared/ui/components/Icon.tsx`. Sizes come from `tokens.icon`: 22 in the tab
 bar and headers, 19 in list rows, 16 in chips and inline.
 
@@ -311,20 +229,11 @@ row persists `icon: "fast-food-outline"` and the API returns it that way - so
 the map translates rather than forcing a data migration. Unknown names fall
 back to the tag glyph.
 
-A category icon never floats bare: it sits in a 30–44px circle tinted with its
-own color at ~13% alpha, glyph stroked in the full value (`CategoryIcon`).
+A category icon sits in a hairline circle (`CategoryIcon`).
 
 ## 7e. Emoji
 
-Emoji appear in **exactly four places** and nowhere else:
-
-1. The Home greeting prefix (🌅 morning · ☀️ afternoon · 🌙 evening).
-2. The success sub-line sparkle (✨).
-3. Empty states (🌵 nothing here yet · 🌱 not enough data yet).
-4. The note field placeholder.
-
-**Never** in category chips (icons own identity), buttons, the tab bar,
-amounts, settings rows or date headers.
+None, anywhere in the interface.
 
 ---
 
@@ -389,7 +298,7 @@ These exist because typing in a field used to navigate the user off the screen.
 
 ### Tab bar
 
-`BottomNavigation` shows five slots: **Home · Activity · Add · Insights ·
+`BottomNavigation` shows five slots: **Home · Activity · Add · Review ·
 Profile**. `add` is not a route - it opens `/modals/add-transaction`.
 
 `(tabs)/categories` is a registered route that the bar deliberately does not
@@ -402,13 +311,12 @@ any hidden route a way in - never leave a screen unreachable.
 
 ```
 step 1  /modals/add-transaction          amount only, hero + keypad + type toggle
-step 2  /modals/add-transaction/details  title, category, when, note  → saves
+step 2  /modals/add-transaction/details  title, category, when, payment, note  → saves
         /modals/add-transaction/success  confirmation
 ```
 
 Pushed from step 2 when asked for, never automatically:
-`/modals/add-transaction/category` (full browser) and
-`/modals/add-transaction/datetime` (native picker).
+`/modals/add-transaction/category` (full browser) and `/modals/category-editor`.
 
 ---
 

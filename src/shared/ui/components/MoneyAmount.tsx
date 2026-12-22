@@ -33,7 +33,7 @@ const SIZE: Record<Size, { fontSize: number; lineHeight: number; letterSpacing: 
  * It owns three rules that must never drift apart across screens:
  *  - amounts are Sora with tabular figures, so a counting or edited value
  *    never reflows and never borrows the UI face;
- *  - income is green, expense is red, and a neutral net/balance is body text;
+ *  - income is green, everything else is body text; larger figures are lighter;
  *  - the sign is always printed, so the value is still readable without color.
  */
 export function MoneyAmount({
@@ -74,7 +74,7 @@ export function MoneyAmount({
       style={[
         metrics,
         {
-          fontFamily: weight === "bold" ? numerals.bold : numerals.semibold,
+          fontFamily: metrics.fontSize >= 26 ? numerals.light : metrics.fontSize >= 17 ? numerals.regular : weight === "bold" ? numerals.medium : numerals.regular,
           color: resolvedColor,
           fontVariant: ["tabular-nums"],
         },
@@ -143,7 +143,7 @@ export function HeroAmount({
         <AppText
           variant="amountSm"
           style={{
-            fontFamily: numerals.bold,
+            fontFamily: numerals.light,
             fontSize: size,
             lineHeight: Math.round(size * 1.04),
             color,
@@ -155,7 +155,7 @@ export function HeroAmount({
       <AppText
         variant="amountSm"
         style={{
-          fontFamily: numerals.bold,
+          fontFamily: numerals.light,
           fontSize: Math.round(size * 0.5),
           lineHeight: Math.round(size * 0.62),
           color: tokens.colors.subtle,
@@ -172,7 +172,7 @@ export function HeroAmount({
         minimumFontScale={0.5}
         style={[
           {
-            fontFamily: numerals.bold,
+            fontFamily: numerals.light,
             fontSize: size,
             lineHeight: Math.round(size * 1.04),
             letterSpacing: -1,

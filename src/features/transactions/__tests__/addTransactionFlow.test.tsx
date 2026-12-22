@@ -9,6 +9,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 
 import { queryClient } from "@/shared/api/queryClient";
 import { mockBackend } from "@/shared/api/mockAdapter";
+import * as transactionsApi from "@/shared/api/transactions";
 import * as categoriesApi from "@/shared/api/categories";
 import { useAuthStore } from "@/features/auth/store";
 import { useBooksStore } from "@/features/books/store";
@@ -80,7 +81,7 @@ describe("category browser", () => {
     expect((await screen.findAllByText(expenseCategory.name)).length).toBeGreaterThan(0);
   });
 
-  it.each(["EXPENSE", "INCOME"] as const)("shows and selects every active %s category, including beyond the eighth", async (kind) => {
+  it.each(["EXPENSE", "INCOME"] as const)("shows four %s categories, the most used first, and all of them one tap away", async (kind) => {
     const available = Array.from({ length: 12 }, (_, index) => ({
       ...expenseCategory,
       id: `picker-${kind}-${index}`,
@@ -88,28 +89,40 @@ describe("category browser", () => {
       type: kind,
     }));
     const disabled = { ...available[0], id: "disabled", name: "Disabled category", isDisabled: true };
-    const otherKind = { ...available[0], id: "other-kind", name: "Other transaction type", type: kind === "EXPENSE" ? "INCOME" as const : "EXPENSE" as const };
     const otherBook = { ...available[0], id: "other-book", name: "Other book category", bookId: "another-book" };
-    jest.spyOn(categoriesApi, "listCategories").mockResolvedValue({ items: [...available, disabled, otherKind] });
-    // Only a partial cache is present before the fresh category response arrives.
-    useCategoriesStore.setState({ categories: [...available.slice(0, 2), otherBook] });
-    useAddTransactionDraftStore.setState({ bookId: book.id, kind, amount: "12" });
+    jest.spyOn(categoriesApi, "listCategories").mockResolvedValue({ items: [...available, disabled] });
+    useCategoriesStore.setState({ categories: [...available, disabled, otherBook] });
+    const row = mockBackend.state.transactions.find((t) => t.bookId === book.id && !t.deletedAt)!;
+    const used = { ...row, id: "used", type: kind, categoryId: available[9].id, categoryName: available[9].name };
+    jest.spyOn(transactionsApi, "searchTransactions").mockResolvedValue({ items: [used], totalCount: 1, page: { offset: 0, limit: 200, hasMore: false } } as never);
+    useAddTransactionDraftStore.setState({ bookId: book.id, kind, amount: "12", title: "Lunch" });
     const create = jest.spyOn(actions, "createTransaction").mockResolvedValue(null);
-    renderScreen(<AddTransactionDetails />);
+    const details = renderScreen(<AddTransactionDetails />);
 
-    const last = available[available.length - 1];
-    await screen.findByRole("button", { name: last.name });
-    for (const category of available) {
-      expect(screen.getByRole("button", { name: category.name })).toBeTruthy();
-    }
-    for (const excluded of [disabled, otherKind, otherBook]) {
-      expect(screen.queryByRole("button", { name: excluded.name })).toBeNull();
-    }
-    fireEvent.press(screen.getByRole("button", { name: last.name }));
-    expect(useAddTransactionDraftStore.getState().categoryId).toBe(last.id);
-    expect(screen.getByRole("button", { name: last.name }).props.accessibilityState.selected).toBe(true);
+    await screen.findByRole("button", { name: available[9].name });
+    expect(screen.getAllByRole("button", { name: /^Picker/ }).map((b) => b.props.accessibilityLabel)).toEqual([9, 0, 1, 2].map((i) => available[i].name));
+    expect(screen.getByText("All 12")).toBeTruthy();
+    expect(screen.getByText("New category")).toBeTruthy();
+    for (const hidden of [disabled, otherBook]) expect(screen.queryByRole("button", { name: hidden.name })).toBeNull();
+
+    // One picked in the full list joins the four, selected.
+    act(() => useAddTransactionDraftStore.getState().setCategory(available[11].id, available[11].name));
+    expect(screen.getByRole("button", { name: available[11].name }).props.accessibilityState.selected).toBe(true);
+    expect(screen.getAllByRole("button", { name: /^Picker/ })).toHaveLength(4);
     fireEvent.press(screen.getByText("Save transaction"));
-    await waitFor(() => expect(create).toHaveBeenCalledWith(book.id, expect.any(String), expect.objectContaining({ type: kind, categoryId: last.id })));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(book.id, expect.any(String), expect.objectContaining({ type: kind, categoryId: available[11].id })));
+    details.unmount();
+  });
+});
+
+describe("title", () => {
+  it("is required, and says so instead of saving", async () => {
+    const create = jest.spyOn(actions, "createTransaction").mockResolvedValue(null);
+    useAddTransactionDraftStore.setState({ bookId: book.id, kind: "EXPENSE", amount: "12", categoryId: expenseCategory.id, categoryName: expenseCategory.name });
+    renderScreen(<AddTransactionDetails />);
+    fireEvent.press(screen.getByText("Save transaction"));
+    expect(await screen.findByText("Add a title.")).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
   });
 });
 
@@ -119,6 +132,7 @@ describe("payment method", () => {
       bookId: book.id,
       kind: "EXPENSE",
       amount: "12",
+      title: "Lunch",
       categoryId: expenseCategory.id,
       categoryName: expenseCategory.name,
     });
@@ -128,6 +142,8 @@ describe("payment method", () => {
     draft();
     renderScreen(<AddTransactionDetails />);
 
+    // Only methods from history show until the rest are asked for.
+    if (screen.queryByText("Add")) fireEvent.press(screen.getByText("Add"));
     fireEvent.press(screen.getByText("Card"));
     fireEvent.press(screen.getByText("Save transaction"));
     await waitFor(() => expect(create).toHaveBeenCalled());
@@ -139,6 +155,8 @@ describe("payment method", () => {
     draft();
     renderScreen(<AddTransactionDetails />);
 
+    expect(screen.queryByText("Wallet")).toBeNull();
+    fireEvent(screen.getByText("Cash"), "longPress");
     fireEvent.press(screen.getByText("Wallet"));
     expect(useAddTransactionDraftStore.getState().paymentMethod).toBe("WALLET");
     fireEvent.press(screen.getByText("Wallet"));
