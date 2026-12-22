@@ -47,13 +47,14 @@ Use this index to instantly identify component locations, UI selectors, and veri
 ### Home
 - **Directory**: `src/features/home/ui/` (`Seal.tsx`, `WeekTally.tsx`, `BudgetCarousel.tsx`)
 - **Entry Point**: `src/app/(tabs)/home.tsx`
-- **UI selectors**: `Total balance …`, `Spent today …`, `Switch to light mode` / `Switch to dark mode` (`src/features/settings/ui/ThemeToggle.tsx`).
-- **Verification Command**: `npx jest homeScreen`
+- **Behavior**: the only place to switch cash books (`src/features/books/ui/BookSwitcher.tsx`): the stack deals out up to three other books, and its last card opens the full list.
+- **UI selectors**: `Switch cash book, current book …`, `Switch to <book>`, `All cash books`, `Total balance …`, `Spent today …`, `Switch to light mode` / `Switch to dark mode` (`src/features/settings/ui/ThemeToggle.tsx`).
+- **Verification Command**: `npx jest homeScreen src/features/books`
 
 ### Activity filters
 - **Entry Point**: `src/app/(tabs)/transactions.tsx`; every filter opens from `src/features/transactions/ui/ActivityFilterSheet.tsx`.
-- **Behavior**: one button shows the current range and filter count. Rows swipe left for Duplicate and Delete.
-- **UI selectors**: `Filters: …`, `Sort and export`, `Search transactions`, `Delete <title>`.
+- **Behavior**: filters sit in the options menu, with their count; the list header shows the range and active filters. Rows swipe left for Duplicate and Delete.
+- **UI selectors**: `Activity options` (menu: `Filters`, `Sort`, `Export these results`), `Search transactions`, `Delete <title>`.
 - **Verification Command**: `npx jest src/features/transactions/__tests__/ActivityScreen.test.tsx`
 
 ### Review (weekly review and repeating payments)
@@ -65,7 +66,7 @@ Use this index to instantly identify component locations, UI selectors, and veri
 
 ### Profile organization and support contact
 - **Entry Point**: `src/app/(tabs)/settings.tsx`; account controls in `src/features/settings/ui/`; cash books in `src/features/books/ui/BookManagement.tsx`.
-- **Sections**: Account & preferences, Cash books, Your data, Help & app. Help and update checks remain available when account data cannot load.
+- **Sections**: name (tap to edit, `<name>, edit name`), Appearance, Categories and budgets, Repeating payments, `Import and export` (opens a menu), Cash books, Help (support, updates, sign out). Help and update checks remain available when account data cannot load.
 - **UI selectors**: `Book details` toggles fixed book metadata; `Add new book` opens creation; `Contact support` opens the in-app message form at `src/app/modals/contact-support.tsx`.
-- **Support address**: `src/features/support/constants.ts` defines the address displayed in Profile and the support form. Submission still uses `POST /v1/support/contact`; delivery routing is controlled by the backend, outside this mobile project.
+- **Support address**: `src/features/support/constants.ts` defines the address displayed in the support form. Submission still uses `POST /v1/support/contact`; delivery routing is controlled by the backend, outside this mobile project.
 - **Verification Command**: `npm test -- --runInBand src/features/settings src/features/books src/app/modals/__tests__/contact-support.test.tsx`

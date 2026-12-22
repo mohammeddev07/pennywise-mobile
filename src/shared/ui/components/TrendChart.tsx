@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 
 import { AppText } from "@/shared/ui/components/AppText";
@@ -149,20 +148,12 @@ export function TrendChart({
                     height: barHeight,
                     borderRadius: tokens.radii.sm,
                     overflow: "hidden",
-                    backgroundColor: withAlpha(tokens.colors.muted, 0.6),
+                    backgroundColor: isActive ? tokens.colors.foil : withAlpha(tokens.colors.foil, 0.6),
                   },
                   point.partial ? { borderWidth: 1, borderStyle: "dashed", borderColor: tokens.colors.muted } : null,
                   isActive ? tokens.glow.accentSoft : null,
                 ]}
               >
-                {isActive ? (
-                  <LinearGradient
-                    colors={[withAlpha(tokens.colors.income, 1), tokens.colors.accent]}
-                    start={{ x: 0.5, y: 0 }}
-                    end={{ x: 0.5, y: 1 }}
-                    style={{ flex: 1 }}
-                  />
-                ) : null}
               </Animated.View>
               {/* Honest zero baseline: every bar stands on it; an empty period is just the line. */}
               <View style={{ width: "100%", height: 1, backgroundColor: tokens.colors.stroke }} />

@@ -1,1 +1,1 @@
-export const SUPPORT_EMAIL = "mohammed.dev07@gmail.com";
+export const SUPPORT_EMAIL = "backpocketapp.support@gmail.com";

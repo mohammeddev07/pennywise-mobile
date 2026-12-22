@@ -1,4 +1,5 @@
 import { BOOK_COLORS, bookStyle, validateBookName } from "../constants";
+import { darkTokens, lightColors } from "@/shared/ui/theme/tokens";
 import {
   beginBookOperation,
   endBookOperation,
@@ -24,8 +25,10 @@ it.each(Object.entries(BOOK_COLORS))(
     expect(contrast(hex, "#0B0D0F")).toBeGreaterThanOrEqual(3);
   },
 );
-it("keeps a visible selected ring", () =>
-  expect(contrast("#00C805", "#0B0D0F")).toBeGreaterThan(8.5));
+it("keeps a visible selected ring", () => {
+  expect(contrast(darkTokens.colors.accent, darkTokens.colors.surface)).toBeGreaterThan(8.5);
+  expect(contrast(lightColors.accent, lightColors.surface)).toBeGreaterThan(8.5);
+});
 it("falls back only for display and warns for unknown styles", () => {
   const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
   const input = { icon: "unknown", color: "unknown" };

@@ -11,9 +11,10 @@ jest.mock("expo-secure-store", () => ({
 }));
 
 jest.mock("expo-router", () => ({
-  router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() },
-  useRouter: () => ({ replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn() }),
+  router: { replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), prefetch: jest.fn() },
+  useRouter: () => ({ replace: jest.fn(), push: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), prefetch: jest.fn() }),
   useLocalSearchParams: () => ({}),
+  useFocusEffect: jest.fn(),
 }));
 
 jest.mock("expo-haptics", () => ({

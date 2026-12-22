@@ -10,6 +10,7 @@ import { ymdToLocalDate, type Ymd } from "@/shared/utils/ledgerDate";
 export type TallyDay = { day: Ymd; count: number; spentMinor: number };
 
 const MAX_MARKS = 8;
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"];
 
 /** One mark per entry, per day. It shows that you logged, never how much you spent; tap a day for that. */
 export function WeekTally({ days, money }: { days: TallyDay[]; money: (minor: number) => string }) {
@@ -17,7 +18,8 @@ export function WeekTally({ days, money }: { days: TallyDay[]; money: (minor: nu
   const today = days[days.length - 1];
   const total = days.reduce((sum, d) => sum + d.count, 0);
   const day = days.find((d) => d.day === picked);
-  const entries = (n: number) => `${n} ${n === 1 ? "entry" : "entries"}`;
+  const entries = (n: number, count: string | number = n) => `${count} ${n === 1 ? "entry" : "entries"}`;
+  const todayCount = today?.count ?? 0;
 
   return (
     <View>
@@ -35,7 +37,7 @@ export function WeekTally({ days, money }: { days: TallyDay[]; money: (minor: nu
               style={{ flex: 1, height: 48, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 3 }}
             >
               {Array.from({ length: Math.min(MAX_MARKS, d.count) }, (_, i) => (
-                <View key={i} style={{ width: 1.5, height: 28, backgroundColor: active ? tokens.colors.accent : tokens.colors.muted }} />
+                <View key={i} style={{ width: 1.5, height: 28, backgroundColor: active ? tokens.colors.text : tokens.colors.muted }} />
               ))}
             </HapticPressable>
           );
@@ -43,7 +45,7 @@ export function WeekTally({ days, money }: { days: TallyDay[]; money: (minor: nu
       </View>
       <View style={{ flexDirection: "row", marginTop: tokens.space[2] }}>
         {days.map((d) => (
-          <AppText key={d.day} variant="caption" tone={d === today ? "default" : "muted"} style={{ flex: 1, textAlign: "center" }}>
+          <AppText key={d.day} variant="sm" weight={d === today ? "bold" : "regular"} tone={d === today ? "default" : "muted"} numberOfLines={1} style={{ flex: 1, textAlign: "center" }}>
             {format(ymdToLocalDate(d.day), "EEE")}
           </AppText>
         ))}
@@ -51,7 +53,7 @@ export function WeekTally({ days, money }: { days: TallyDay[]; money: (minor: nu
       <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[3] }}>
         {day
           ? `${format(ymdToLocalDate(day.day), "EEEE, MMM d")}: ${day.count ? `${money(day.spentMinor)} spent` : "nothing logged"}`
-          : `${entries(today?.count ?? 0)} today, ${total} this week`}
+          : `${entries(todayCount, WORDS[todayCount])} today, ${total} this week`}
       </AppText>
     </View>
   );

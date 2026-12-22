@@ -1,13 +1,12 @@
 import { captureBookScope } from '@/features/books/coordinator';
 import { withBookScope } from "@/features/books/ui/BookScope";
-import { BookSwitcherPill } from "@/features/books/ui/BookSwitcherPill";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { format } from "date-fns";
-import Animated, { FadeIn, FadeInRight } from "react-native-reanimated";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { tokens } from "@/shared/ui/theme/tokens";
 import { useBooksStore } from "@/features/books/store";
@@ -33,6 +32,7 @@ import { CustomRangeSheet } from "@/features/transactions/ui/CustomRangeSheet";
 import { ActivityFilterSheet, type FilterEditor } from "@/features/transactions/ui/ActivityFilterSheet";
 import { AdvancedFilterSheet } from "@/features/transactions/ui/AdvancedFilterSheet";
 import { DescribeFilterSheet } from "@/features/transactions/ui/DescribeFilterSheet";
+import { SearchExpand } from "@/features/transactions/ui/SearchExpand";
 import { SortSheet, describeSort, directionLabels, reverseSort } from "@/features/transactions/ui/SortSheet";
 import {
   AmountFilterSheet,
@@ -48,7 +48,6 @@ import { TransactionRow } from "@/shared/ui/components/TransactionRow";
 import { EmptyState } from "@/shared/ui/components/EmptyState";
 import { AppText } from "@/shared/ui/components/AppText";
 import { FilterChip } from "@/shared/ui/components/FilterChip";
-import { FormField } from "@/shared/ui/components/FormField";
 import { LinkButton } from "@/shared/ui/components/Button";
 import { HapticPressable } from "@/shared/ui/components/HapticPressable";
 import { OriginMenu } from "@/shared/ui/components/OriginMenu";
@@ -271,19 +270,21 @@ function TransactionsScreen() {
         <Skeleton height={tokens.layout.listRowHeight} />
       </View>
     ) : (
-      <EmptyState
-        iconName="receipt-outline"
-        title={emptyTitle}
-        message={emptyMessage}
-        actionLabel={filterCount > 0 ? "Clear filters" : date !== null ? "Show all dates" : "Add transaction"}
-        onAction={
-          filterCount > 0
-            ? filters.clearAll
-            : date !== null
-              ? () => filters.setDate(null)
-              : () => router.push("/modals/add-transaction")
-        }
-      />
+      <View style={{ marginTop: tokens.space[7] }}>
+        <EmptyState
+          iconName="receipt-outline"
+          title={emptyTitle}
+          message={emptyMessage}
+          actionLabel={filterCount > 0 ? "Clear filters" : date !== null ? "Show all dates" : "Add transaction"}
+          onAction={
+            filterCount > 0
+              ? filters.clearAll
+              : date !== null
+                ? () => filters.setDate(null)
+                : () => router.push("/modals/add-transaction")
+          }
+        />
+      </View>
     );
 
   // Everything between the chips and the first row. It scrolls with the list, so the rows get the
@@ -484,60 +485,34 @@ function TransactionsScreen() {
     >
       <Container width="wide" style={{ flex: 1 }}>
         <View style={{ paddingHorizontal: paddingX }}>
-          <ScreenHeader
-            title="Activity"
-            right={
-              <View style={{ flexDirection: "row", gap: tokens.space[2] }}>
-                <IconButton
-                  icon={searchOpen ? "close" : "search"}
-                  accessibilityLabel={searchOpen ? "Close search" : "Search transactions"}
-                  onPress={() => {
-                    if (searchOpen) setSearchText("");
-                    setSearchOpen((open) => !open);
-                  }}
-                />
-                <OriginMenu
-                  icon="ellipsis-horizontal"
-                  label="Sort and export"
-                  items={[
-                    { label: "Sort", icon: "swap-vertical", onPress: () => setSortOpen(true) },
-                    { label: "Export these results", icon: "download-outline", disabled: isExporting || results.totalCount === 0, onPress: () => void onExport() },
-                  ]}
-                />
-              </View>
-            }
-          />
-
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", columnGap: tokens.space[2] }}>
-            <BookSwitcherPill />
-            <FilterChip
-              label={filterCount > 0 ? `${rangeLabel}, ${filterCount} more` : rangeLabel}
-              accessibilityLabel={`Filters: ${rangeLabel}${filterCount > 0 ? ` and ${filterCount} more` : ""}`}
-              icon="settings-outline"
-              active={filterCount > 0}
-              onPress={() => setFiltersOpen(true)}
-              style={{ marginTop: tokens.space[3] }}
+          <SearchExpand
+            open={searchOpen}
+            value={searchText}
+            onChange={setSearchText}
+            onClose={() => {
+              setSearchText("");
+              setSearchOpen(false);
+            }}
+          >
+            <ScreenHeader
+              title="Activity"
+              right={
+                <View style={{ flexDirection: "row", gap: tokens.space[2] }}>
+                  <IconButton icon="search" accessibilityLabel="Search transactions" onPress={() => setSearchOpen(true)} />
+                  <OriginMenu
+                    icon="ellipsis-horizontal"
+                    label="Activity options"
+                    items={[
+                      { label: filterCount > 0 ? `Filters (${filterCount})` : "Filters", icon: "settings-outline", onPress: () => setFiltersOpen(true) },
+                      { label: "Sort", icon: "swap-vertical", onPress: () => setSortOpen(true) },
+                      { label: "Export these results", icon: "download-outline", disabled: isExporting || results.totalCount === 0, onPress: () => void onExport() },
+                    ]}
+                  />
+                </View>
+              }
             />
-          </View>
+          </SearchExpand>
           <DrillBreadcrumb scope={filters.scope} />
-
-          {searchOpen ? (
-            <Animated.View entering={FadeInRight.duration(tokens.motion.base)}>
-            <FormField
-              value={searchText}
-              onChangeText={setSearchText}
-              placeholder="Search title or note"
-              accessibilityLabel="Search transactions"
-              autoCorrect={false}
-              autoCapitalize="none"
-              autoFocus
-              returnKeyType="search"
-              pill
-              leftIcon={<Icon name="search" size={tokens.icon.row} color={tokens.colors.muted} />}
-              containerStyle={{ marginTop: tokens.space[3] }}
-            />
-            </Animated.View>
-          ) : null}
         </View>
 
         <View style={{ flex: 1, paddingHorizontal: paddingX }}>

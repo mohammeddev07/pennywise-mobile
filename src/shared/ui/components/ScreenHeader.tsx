@@ -2,6 +2,7 @@ import React, { type ReactNode } from "react";
 import { View } from "react-native";
 
 import { AppText } from "@/shared/ui/components/AppText";
+import { DecodeText } from "@/shared/ui/components/DecodeText";
 import { tokens } from "@/shared/ui/theme/tokens";
 
 type Props = {
@@ -29,9 +30,7 @@ export function ScreenHeader({ title, subtitle, left, right, titleVariant = "2xl
     >
       {left}
       <View style={{ flex: 1 }}>
-        <AppText variant={titleVariant} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-          {title}
-        </AppText>
+        <DecodeText text={title} variant={titleVariant} numberOfLines={1} />
         {subtitle ? (
           <AppText variant="sm" tone="muted" numberOfLines={1} style={{ marginTop: 2 }}>
             {subtitle}

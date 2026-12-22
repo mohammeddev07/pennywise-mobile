@@ -20,7 +20,7 @@ export type SegmentItem<T extends string> = {
   label: string;
   value: T;
   icon?: IconName;
-  /** Color of the selected state. Defaults to brand green. */
+  /** Color of the selected state. Defaults to the accent. */
   color?: string;
 };
 
@@ -42,12 +42,15 @@ export function SegmentedControl<T extends string>({
   disabled,
   haptic = "selection",
   motion = "calm",
+  compact,
 }: {
   items: SegmentItem<T>[];
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
   motion?: "spring" | "calm";
+  /** Shorter, with smaller words, for use inside a settings row. */
+  compact?: boolean;
   /** Mode switches (expense/income) commit a decision and use `impactMedium`. */
   haptic?: "selection" | "impactMedium" | "none";
 }) {
@@ -95,7 +98,7 @@ export function SegmentedControl<T extends string>({
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       style={{
         width: "100%",
-        height: tokens.layout.controlHeight,
+        height: compact ? tokens.layout.minTap : tokens.layout.controlHeight,
         flexDirection: "row",
         alignItems: "center",
         borderRadius: tokens.radii.md,
@@ -154,8 +157,9 @@ export function SegmentedControl<T extends string>({
               />
             ) : null}
             <AppText
-              variant="base"
+              variant={compact ? "sm" : "base"}
               weight="semibold"
+              numberOfLines={1}
               style={{ color: active ? color : tokens.colors.muted }}
             >
               {item.label}

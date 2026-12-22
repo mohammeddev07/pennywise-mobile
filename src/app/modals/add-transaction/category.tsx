@@ -257,7 +257,7 @@ function AddTransactionCategory() {
                 borderColor: tokens.colors.stroke,
                 backgroundColor: tokens.colors.surface,
               }}
-              android_ripple={{ color: tokens.colors.ripple, borderless: true }}
+              android_ripple={{ color: tokens.colors.ripple }}
             >
               <AppText variant="sm" tone="muted">
                 Clear

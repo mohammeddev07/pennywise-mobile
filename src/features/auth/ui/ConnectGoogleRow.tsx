@@ -32,7 +32,7 @@ export function ConnectGoogleRow() {
     <SettingsRow
       icon="shield-checkmark"
       label="Connect Google"
-      value={status === "busy" ? "Connecting..." : status === "done" ? "Connected" : "Also log in with Google"}
+      value={status === "busy" ? "Connecting..." : status === "done" ? "Connected" : undefined}
       onPress={status === "idle" ? () => void connect() : undefined}
     />
   );

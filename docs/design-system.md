@@ -41,7 +41,7 @@ for computed or dynamic values**. Both are correct; a local token re-map is not.
 
 ## 2. Color
 
-Graphite surfaces, platinum detail, one green. Dark and light share every rule;
+Graphite and platinum, with green only for money in. Dark and light share every rule;
 exact values live in `darkTokens` and `lightColors` in `tokens.ts`.
 
 | Token                          | Dark                  | Light                 | Use                                   |
@@ -50,15 +50,17 @@ exact values live in `darkTokens` and `lightColors` in `tokens.ts`.
 | `surface` / `card`             | `#202225`             | `#FFFFFF`             | Cards, inputs, keypad keys            |
 | `surfaceAlt`                   | `#292C30`             | `#E8EAED`             | Secondary buttons, toasts, menus      |
 | `text` / `muted` / `subtle`    | `#F1F1F0` / `#ADB1B7` / `#969BA3` | `#1A1C1F` / `#474B52` / `#5F646C` | Text ladder, all 4.5:1 or better |
-| `foil`                         | `#CBD3DC`             | `#4A5665`             | Platinum: the seal, bars, active tab  |
-| `accent`                       | `#7CC9A0`             | `#1F6B49`             | Primary action, selection             |
+| `foil`                         | `#CBD3DC`             | `#4A5665`             | Platinum: the seal, the book stack    |
+| `accent`                       | `#CBD3DC`             | `#2B3038`             | Links, selection, progress            |
+| `income` / `success`           | `#8FCFAE`             | `#1F6B49`             | Money in, a finished save             |
+| `brand`                        | `#E3E6EA`             | `#25282D`             | Primary button fill, under `onBrand`  |
 | `progress`                     | `#2C5FD0`             | `#2C5FD0`             | A primary button while it is working  |
 | `danger`                       | `#EB958B`             | `#A43A30`             | Over budget, negative balance, errors |
 
-**Green is not decoration.** It marks a primary action, a selected control, or
-income. Category icons are bare outlines in the text color; hue never identifies one.
+**Green is not decoration.** It marks income and a finished save, never an action
+or a selection. Category icons are bare outlines in the text color; hue never identifies one.
 
-Ripple: `colors.ripple` on dark surfaces, `colors.rippleOnAccent` on green ones.
+Ripple: `colors.ripple` on dark surfaces, `colors.rippleOnAccent` on platinum ones.
 Never hardcode a ripple color.
 
 **Alpha and SVG.** Plain RN styles accept 8-digit hex. Reanimated's
@@ -69,7 +71,7 @@ Never hardcode a ripple color.
 
 | Meaning                         | Color           | Helper                   |
 | ------------------------------- | --------------- | ------------------------ |
-| Income amount                   | `#51D99B` green | `amountColor("INCOME")`  |
+| Income amount                   | `income` green  | `amountColor("INCOME")`  |
 | Expense amount                  | `text`, with `−` | `amountColor("EXPENSE")` |
 | Balance / net, positive or zero | `text`          | `balanceColor(minor)`    |
 | Balance / net, negative         | `#FF6B67` red   | `balanceColor(minor)`    |
@@ -183,7 +185,10 @@ shifts). On web every `HapticPressable` draws a 2px accent inset ring for keyboa
 
 ## 7b. Motion
 
-`InkOverlay` (theme and add button), `DecodeText`, `OriginMenu` and `ToastFrame` are the shared effects; reuse them.
+`InkOverlay` (the add button, and `slow` for the theme), `DecodeText` (page titles resolve on focus), `SearchExpand`, `OriginMenu` and `ToastFrame` are the shared effects; reuse them.
+Tabs cross-fade with a short shift (`(tabs)/_layout.tsx`); the bar is laid out below the screens: words under a hairline that carries a platinum marker. The marker moves on touch, on the UI thread, before the screen changes.
+
+**Lists are lines, not boxes.** Settings, categories, Review and Trends sit straight on the page with a hairline under each row. `Card` is for a single swipeable or tappable object, such as a Home budget.
 
 `tokens.motion` carries the durations, `tokens.spring` the spring presets
 (`snappy` 380/22 · `gentle` 260/28 · `bouncy` 260/12, plus per-control tunings).
@@ -210,11 +215,12 @@ so a control that commits something must opt in. The full policy lives in
 | Keypad key / backspace               | `impactLight`         |
 | Expense ↔ Income toggle              | `impactMedium`        |
 | Category chip select                 | `selection`           |
+| Bottom bar tab                       | `selection`           |
 | Save success                         | `notificationSuccess` |
 | Destructive confirm                  | `notificationWarning` |
 | Invalid action (Continue at $0)      | `notificationError`   |
 
-**Explicitly silent:** tab navigation, scrolling, opening and closing screens,
+**Explicitly silent:** scrolling, opening and closing screens,
 filter and time chips, chevron rows, back and close buttons, chart taps, text
 field focus, and the success screen's own buttons (the save already fired).
 
@@ -261,7 +267,7 @@ exactly how the app drifted.
 | `TransactionRow`                                   | The transaction list row                                          |
 | `MoneyAmount`                                      | **Every** money figure: sign, semantic color, tabular figures     |
 | `StatBlock`                                        | Borderless label + figure, for stats sitting side by side         |
-| `SettingsRow`                                      | Settings row: name, value, chevron or lock, tinted icon key       |
+| `SettingsRow`                                      | Settings row: icon, name, value, chevron or lock, hairline below  |
 | `BottomNavigation`                                 | The one tab bar. Screens never render their own                   |
 | `TrendAreaChart` / `TrendChart`                    | Home's weekly line; Insights' period bars                         |
 | `BreakdownRow`                                     | A category's share as a horizontal comparison bar                 |
@@ -271,7 +277,7 @@ exactly how the app drifted.
 | `NumericKeypad`                                    | Full-width keypad, filled keys, no outlines                       |
 | `OdometerAmount`                                   | Animated money display                                            |
 | `HapticPressable`                                  | The only pressable - never bare `Pressable`                       |
-| `EmptyState` `Skeleton` `UndoToast` `RingProgress` | States and feedback                                               |
+| `EmptyState` `Skeleton` `UndoToast`                | States and feedback                                               |
 
 Icons are **Lucide only** (through `Icon`, which speaks Ionicons *names*), at one
 size per context: `tokens.icon.nav` 22, `row` 19, `chip`/`inline` 16. Do not mix
@@ -303,7 +309,7 @@ Profile**. `add` is not a route - it opens `/modals/add-transaction`.
 
 `(tabs)/categories` is a registered route that the bar deliberately does not
 show: six items left no room for the center action. It is reached from
-**Profile → Categories & budgets**, and carries its own back control. If a tab
+**Profile → Categories and budgets**, and carries its own back control. If a tab
 is ever added or removed, edit `VISIBLE_TABS` in `BottomNavigation.tsx` and give
 any hidden route a way in - never leave a screen unreachable.
 

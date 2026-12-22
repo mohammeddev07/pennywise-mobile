@@ -15,7 +15,7 @@ import { tokens, type AmbientTone } from "@/shared/ui/theme/tokens";
 type Props = PropsWithChildren<{
   scroll?: boolean;
   padded?: boolean;
-  /** `tab` clears the floating bottom navigation. */
+  /** `tab` leaves breathing room above the bottom navigation, which sits below the screen. */
   bottom?: "tab" | "normal" | number;
   /**
    * Ambient wash at the top edge. Never above ~10% alpha, always fading to the
@@ -67,10 +67,9 @@ export function Container({
   );
 }
 
-/** Space a scroll view must leave under its content for the floating tab bar. */
+/** Space a tab's scroll view leaves under its content. The bar is laid out below it and owns the safe area. */
 export function useTabBarClearance() {
-  const insets = useSafeAreaInsets();
-  return (insets.bottom || 0) + tokens.layout.tabBarHeight + tokens.space[3] + tokens.space[6];
+  return tokens.space[6];
 }
 
 /** The top wash. Sits behind content, never intercepts touches. */

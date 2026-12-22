@@ -240,7 +240,7 @@ function AddTransactionDetails() {
                 label="Title"
                 value={title}
                 onChangeText={setTitle}
-                placeholder="Light bill, coffee, rent"
+                placeholder="Add a title"
                 maxLength={TITLE_MAX}
                 autoCapitalize="sentences"
                 autoFocus={!title}

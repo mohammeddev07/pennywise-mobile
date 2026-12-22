@@ -61,7 +61,7 @@ export function FlowHeader({
           pressScale={0.94}
           accessibilityRole="button"
           accessibilityLabel={backIcon === "close" ? "Close" : "Back"}
-          android_ripple={{ color: tokens.colors.ripple, borderless: true }}
+          android_ripple={{ color: tokens.colors.ripple }}
           style={{
             width: tokens.layout.iconTap,
             height: tokens.layout.iconTap,

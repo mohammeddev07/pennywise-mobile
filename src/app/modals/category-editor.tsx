@@ -287,7 +287,7 @@ function CategoryEditorModal() {
                         borderColor: active ? tokens.colors.accent : tokens.colors.stroke,
                         backgroundColor: active ? `${tokens.colors.accent}14` : tokens.colors.surface,
                       }}
-                      android_ripple={{ color: tokens.colors.ripple, borderless: true }}
+                      android_ripple={{ color: tokens.colors.ripple }}
                     >
                       <Icon name={n as any} size={20} color={active ? tokens.colors.accent : tokens.colors.text} />
                     </HapticPressable>
@@ -322,7 +322,7 @@ function CategoryEditorModal() {
                         borderColor: active ? tokens.colors.text : tokens.colors.stroke,
                         backgroundColor: tokens.colors.surface,
                       }}
-                      android_ripple={{ color: tokens.colors.ripple, borderless: true }}
+                      android_ripple={{ color: tokens.colors.ripple }}
                     >
                       <View className="h-7 w-7 rounded-full" style={{ backgroundColor: c }} />
                     </HapticPressable>

@@ -11,6 +11,7 @@ const mockRouter = { push: jest.fn(), replace: jest.fn(), setParams: jest.fn() }
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
   useLocalSearchParams: () => ({}),
+  useFocusEffect: jest.fn(),
 }));
 jest.mock("@/features/auth/google", () => ({ googleSignInAvailable: false }));
 
@@ -28,30 +29,39 @@ beforeEach(() => {
 
 it("groups account controls, book management, data tools and help while preserving navigation", async () => {
   render(<QueryClientProvider client={queryClient}><ProfileScreen /></QueryClientProvider>);
-  await screen.findByRole("header", { name: "Account & preferences" });
-  expect(screen.getAllByText("Alex")).toHaveLength(2);
+  await screen.findByRole("header", { name: "Cash books" });
+  expect(screen.getByText("Alex")).toBeTruthy();
   expect(screen.getByText("person@example.com")).toBeTruthy();
-  for (const title of ["Cash books", "Your data", "Help & app"]) {
+  for (const title of ["Cash books", "Help"]) {
     expect(screen.getByRole("header", { name: title })).toBeTruthy();
   }
   expect(screen.queryByText("SYNCED")).toBeNull();
   expect(screen.queryByText("Opening balance")).toBeNull();
-  expect(screen.getByText("mohammed.dev07@gmail.com", { normalizer: text => text.replace(/\u200b/g, "") })).toBeTruthy();
+  expect(screen.queryByText(/support@/)).toBeNull();
 
-  fireEvent.press(screen.getByText("Categories & budgets"));
+  fireEvent.press(screen.getByText("Categories and budgets"));
   expect(mockRouter.push).toHaveBeenLastCalledWith("/(tabs)/categories");
-  fireEvent.press(screen.getByText("Import transactions"));
+  fireEvent.press(screen.getByText("Import and export"));
+  expect(screen.getByText("Export Personal to Excel")).toBeTruthy();
+  fireEvent.press(screen.getByText("Import from Excel"));
   expect(mockRouter.push).toHaveBeenLastCalledWith("/modals/import-transactions");
   fireEvent.press(screen.getByText("Contact support"));
   expect(mockRouter.push).toHaveBeenLastCalledWith("/modals/contact-support");
-  fireEvent.press(screen.getByText("Display name"));
-  expect(screen.getByRole("header", { name: "Display name" })).toBeTruthy();
+});
+
+it("edits the name in place", async () => {
+  render(<QueryClientProvider client={queryClient}><ProfileScreen /></QueryClientProvider>);
+  fireEvent.press(await screen.findByLabelText("Alex, edit name"));
+  fireEvent.changeText(screen.getByLabelText("Your name"), "Sam Lee");
+  fireEvent(screen.getByLabelText("Your name"), "blur");
+  expect(screen.getByText("Sam Lee")).toBeTruthy();
+  expect(useSettingsStore.getState().displayName).toBe("Sam Lee");
 });
 
 it("keeps contact support and update checks reachable when no books are loaded", async () => {
   useBooksStore.setState({ books: [], ready: false });
   render(<QueryClientProvider client={queryClient}><ProfileScreen /></QueryClientProvider>);
-  await screen.findByRole("header", { name: "Help & app" });
+  await screen.findByRole("header", { name: "Help" });
   fireEvent.press(screen.getByText("Contact support"));
   expect(mockRouter.push).toHaveBeenCalledWith("/modals/contact-support");
   expect(screen.getByText("Check for updates")).toBeTruthy();

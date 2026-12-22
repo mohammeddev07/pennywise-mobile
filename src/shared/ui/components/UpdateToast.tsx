@@ -22,7 +22,7 @@ export function UpdateToast() {
             borderRadius: 17,
             alignItems: "center",
             justifyContent: "center",
-            backgroundColor: tokens.colors.greenSoft,
+            backgroundColor: tokens.colors.incomeSoft,
             borderWidth: 1,
             borderColor: tokens.colors.stroke,
           }}

@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { bookStyle } from "../constants";
 import { Icon } from "@/shared/ui/components/Icon";
+import { tokens } from "@/shared/ui/theme/tokens";
 export function BookTile({
   icon,
   color,
@@ -17,12 +18,13 @@ export function BookTile({
         width: size,
         height: size,
         borderRadius: 12,
-        backgroundColor: style.color,
+        borderWidth: 1,
+        borderColor: tokens.colors.stroke,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Icon name={style.icon} color="#FFFFFF" size={size * 0.55} />
+      <Icon name={style.icon} color={style.color} size={size * 0.5} />
     </View>
   );
 }

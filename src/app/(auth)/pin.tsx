@@ -71,7 +71,7 @@ function LegacyPinScreen() {
         <HapticPressable
           onPress={handleBack}
           style={styles.backButton}
-          android_ripple={{ color: tokens.colors.ripple, borderless: true }}
+          android_ripple={{ color: tokens.colors.ripple }}
         >
           <Icon name="chevron-back" size={20} color={tokens.colors.text} />
         </HapticPressable>

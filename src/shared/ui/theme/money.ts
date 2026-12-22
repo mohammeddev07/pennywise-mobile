@@ -16,7 +16,7 @@ export function amountColor(kind: MoneyKind) {
 /** Tint behind a money value (status pills, icon tiles). */
 export function amountSoftColor(kind: MoneyKind) {
   const isIncome = kind === "INCOME" || kind === "income";
-  return isIncome ? tokens.colors.greenSoft : tokens.colors.neutralSoft;
+  return isIncome ? tokens.colors.incomeSoft : tokens.colors.neutralSoft;
 }
 
 /**

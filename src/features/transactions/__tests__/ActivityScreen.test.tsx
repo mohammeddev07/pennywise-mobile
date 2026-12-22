@@ -35,8 +35,11 @@ function renderScreen() {
   );
 }
 
-/** Every filter lives behind one button. */
-const openFilters = () => fireEvent.press(screen.getByLabelText(/^Filters:/));
+/** Every filter lives behind one menu item. */
+const openFilters = () => {
+  fireEvent.press(screen.getByLabelText("Activity options"));
+  fireEvent.press(screen.getByLabelText(/^Filters/));
+};
 const showAll = () => {
   openFilters();
   fireEvent.press(screen.getByText("All"));
@@ -58,7 +61,7 @@ afterEach(async () => {
 });
 
 describe("Activity screen (against the mock API)", () => {
-  it("keeps every filter behind one button, with Describe your filter and custom dates inside", async () => {
+  it("keeps every filter behind one menu item, with Describe your filter and custom dates inside", async () => {
     renderScreen();
     await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
     expect(screen.queryByText("Describe your filter")).toBeNull();
@@ -102,7 +105,7 @@ describe("Activity screen (against the mock API)", () => {
     // Date-primary (the default): day headers exist.
     await waitFor(() => expect(screen.getAllByText(DAY_HEADER).length).toBeGreaterThan(0));
 
-    fireEvent.press(screen.getByLabelText("Sort and export"));
+    fireEvent.press(screen.getByLabelText("Activity options"));
     fireEvent.press(screen.getByText("Sort"));
     fireEvent.press(screen.getByText("Add sort"));
     fireEvent.press(screen.getAllByText("Date")[0]); // open the field picker of the first key

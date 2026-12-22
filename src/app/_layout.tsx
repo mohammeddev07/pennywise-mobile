@@ -195,9 +195,11 @@ export default function RootLayout() {
                 <Stack.Screen name="(tabs)" />
                 <Stack.Screen
                   name="modals"
-                  options={{
+                  options={({ route }) => ({
                     presentation: "modal",
-                  }}
+                    // The add button's ink is this one's transition.
+                    animation: (route.params as { screen?: string } | undefined)?.screen === "add-transaction/index" ? "none" : "default",
+                  })}
                 />
               </Stack.Protected>
             </Stack>

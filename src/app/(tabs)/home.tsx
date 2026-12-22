@@ -1,5 +1,5 @@
 import { withBookScope } from "@/features/books/ui/BookScope";
-import { BookSwitcherPill } from "@/features/books/ui/BookSwitcherPill";
+import { BookSwitcher } from "@/features/books/ui/BookSwitcher";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -9,7 +9,6 @@ import { format } from "date-fns";
 
 import { tokens } from "@/shared/ui/theme/tokens";
 import { Screen, useScreenPaddingX } from "@/shared/ui/components/Screen";
-import { Card } from "@/shared/ui/components/Card";
 import { AppText } from "@/shared/ui/components/AppText";
 import { EmptyState } from "@/shared/ui/components/EmptyState";
 import { Skeleton } from "@/shared/ui/components/Skeleton";
@@ -17,7 +16,6 @@ import { TransactionRow } from "@/shared/ui/components/TransactionRow";
 import { SectionHeader } from "@/shared/ui/components/SectionHeader";
 import { HeroAmount, MoneyAmount } from "@/shared/ui/components/MoneyAmount";
 import { LinkButton } from "@/shared/ui/components/Button";
-import { Avatar } from "@/shared/ui/components/Avatar";
 import { BudgetCarousel } from "@/features/home/ui/BudgetCarousel";
 import { Seal } from "@/features/home/ui/Seal";
 import { WeekTally, type TallyDay } from "@/features/home/ui/WeekTally";
@@ -31,7 +29,6 @@ import { useBudgetsStore } from "@/features/budgets/store";
 import { useSettingsStore } from "@/features/settings/store";
 import * as summaryApi from "@/shared/api/summary";
 import { currencySymbol, formatCurrency, formatCurrencyDigits } from "@/shared/utils/formatCurrency";
-import { balanceColor } from "@/shared/ui/theme/money";
 import { useUndoToastStore } from "@/shared/ui/state/useUndoToastStore";
 import { useCountUp } from "@/shared/ui/utils/useCountUp";
 import { markLaunch } from "@/shared/launchTiming";
@@ -40,11 +37,6 @@ import { useHomeSnapshot, useSaveHomeSnapshot } from "@/features/home-snapshot/u
 function nowMonthKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-}
-
-function greeting(now = new Date()) {
-  const h = now.getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
 }
 
 function FlowStat({ kind, label, value }: { kind: "INCOME" | "EXPENSE"; label: string; value: string }) {
@@ -85,9 +77,6 @@ function Home() {
   const ensureBook = useBooksStore((s) => s.ensureBook);
   const budgets = useBudgetsStore((s) => s.budgets);
   const primaryCurrency = useSettingsStore((s) => s.primaryCurrency);
-  const savedName = useSettingsStore((s) => s.displayName);
-  const avatarSeed = useSettingsStore((s) => s.avatarSeed);
-  const shuffleAvatar = useSettingsStore((s) => s.shuffleAvatar);
   const showError = useUndoToastStore((s) => s.showError);
   const [isRestoringBook, setIsRestoringBook] = useState(false);
 
@@ -122,18 +111,9 @@ function Home() {
   }, [booksPersist, budgetsPersist]);
 
   const isHydrated = booksHydrated && budgetsHydrated;
-  const selectedBookName = useMemo(
-    () => books.find((b) => b.id === selectedBookId)?.name ?? "Personal",
-    [books, selectedBookId]
-  );
   const selectedBook = useMemo(() => books.find((b) => b.id === selectedBookId) ?? null, [books, selectedBookId]);
   const currentMonth = useMemo(() => nowMonthKey(), []);
   const monthShort = useMemo(() => format(new Date(), "MMM"), []);
-  const displayName = useMemo(() => {
-    if (savedName) return savedName;
-    const name = user?.email?.split("@")[0]?.trim();
-    return name ? name.slice(0, 1).toUpperCase() + name.slice(1) : selectedBookName;
-  }, [savedName, selectedBookName, user?.email]);
 
   // Last seven days of spending, from the server's per-day totals. Days with no activity
   // render as an empty column rather than being skipped, so the shape of the week stays honest.
@@ -258,21 +238,12 @@ function Home() {
 
   return (
     <Screen scroll bottom="tab">
-      {/* Greeting */}
-      <View style={{ flexDirection: "row", alignItems: "center" }}>
-        <Avatar seed={avatarSeed} size={44} onShuffle={shuffleAvatar} />
-        <View style={{ flex: 1, marginLeft: tokens.space[3] }}>
-          <AppText variant="sm" tone="muted">
-            {greeting()}
-          </AppText>
-          <AppText variant="xl" numberOfLines={1}>
-            {displayName}
-          </AppText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: tokens.space[3] }}>
+        <View style={{ flex: 1 }}>
+          <BookSwitcher />
         </View>
         <ThemeToggle />
       </View>
-
-      <BookSwitcherPill />
 
       {hydrationError ? (
         <View style={{ marginTop: tokens.space[7] }}>
@@ -304,23 +275,20 @@ function Home() {
         </View>
       ) : (
         <>
-          {/* Balance - the single strongest element on the screen. */}
-          <View style={{ marginTop: tokens.space[5] }}>
+          <View style={{ marginTop: tokens.space[7] }}>
             {balanceQuery.isPending ? (
               <Skeleton height={196} />
             ) : balanceMinor === undefined ? (
-              <Card variant="surface" padding={20}>
-                <EmptyState
-                  title="Couldn’t load balance"
-                  message="The balance stays hidden until it can be verified with the server."
-                  actionLabel="Retry"
-                  tone="danger"
-                  onAction={() => {
-                    void balanceQuery.refetch();
-                    void summaryQuery.refetch();
-                  }}
-                />
-              </Card>
+              <EmptyState
+                title="Couldn’t load balance"
+                message="The balance stays hidden until it can be verified with the server."
+                actionLabel="Retry"
+                tone="danger"
+                onAction={() => {
+                  void balanceQuery.refetch();
+                  void summaryQuery.refetch();
+                }}
+              />
             ) : (
               <Animated.View entering={FadeIn.duration(tokens.motion.base)}>
                 {/* A long amount reaches the seal, so it steps back to stay readable. */}
@@ -348,7 +316,7 @@ function Home() {
                   Balance
                 </AppText>
                 <View accessible accessibilityLabel={`Total balance ${formatCurrency(balanceMinor, dashboardCurrency)}`}>
-                  <MoneyAmount value={formatCurrency(Math.round(countedBalance), dashboardCurrency)} tone="neutral" size="xl" color={balanceColor(balanceMinor)} style={{ marginTop: 2 }} />
+                  <MoneyAmount value={formatCurrency(Math.round(countedBalance), dashboardCurrency)} tone="neutral" size="lg" style={{ marginTop: 2 }} />
                 </View>
               </Animated.View>
             )}

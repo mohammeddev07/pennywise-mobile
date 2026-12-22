@@ -31,9 +31,11 @@ describe.each([
     }
   });
 
-  test("label on the brand green primary button", () => {
+  test("label on accent and primary button fills", () => {
     expect(contrast(c.onAccent, c.accent)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(c.onAccent, c.accentPressed)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.onBrand, c.brand)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(c.onBrand, c.brandPressed)).toBeGreaterThanOrEqual(4.5);
   });
 
   test("the text ladder still steps down: text > muted > subtle", () => {
