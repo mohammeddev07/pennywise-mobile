@@ -71,7 +71,7 @@ export function IconButton({
       style={{
         width: Math.max(size, tokens.layout.minTap),
         height: Math.max(size, tokens.layout.minTap),
-        borderRadius: tokens.radii.pill,
+        borderRadius: tokens.radii.md,
         borderWidth: tone === "primary" ? 0 : 1,
         borderColor: tokens.colors.stroke,
         backgroundColor,

@@ -8,7 +8,6 @@ import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { format, isSameDay, parseISO, subDays } from "date-fns";
 
 import { tokens } from "@/shared/ui/theme/tokens";
-import { amountColor } from "@/shared/ui/theme/money";
 import { AppText } from "@/shared/ui/components/AppText";
 import { Button } from "@/shared/ui/components/Button";
 import { Card } from "@/shared/ui/components/Card";
@@ -98,12 +97,11 @@ function AddTransactionSuccess() {
             still by the time the user reaches for a button.
           */}
           <Animated.View entering={FadeInDown.duration(tokens.motion.base).delay(240)}>
-            <AppText variant="2xl" style={{ marginTop: tokens.space[6] }}>
+            <AppText variant="2xl" style={{ marginTop: tokens.space[6], textAlign: "center" }}>
               Logged
             </AppText>
             <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[2], textAlign: "center" }}>
-              {/* The success sub-line is one of the four places emoji are allowed. */}
-              Saved to {bookName}. Totals are up to date ✨
+              Saved to {bookName}
             </AppText>
           </Animated.View>
 
@@ -112,15 +110,10 @@ function AddTransactionSuccess() {
             style={{ marginTop: tokens.space[7], width: "100%" }}
           >
             <Card variant="surface" padding={20}>
-              <AppText variant="xs" style={{ color: amountColor(kind) }}>
-                {kind === "INCOME" ? "INCOME" : "EXPENSE"}
-              </AppText>
-
               <MoneyAmount
                 value={formatCurrency(amountMinor, currency)}
                 kind={kind}
                 size="amount"
-                style={{ marginTop: tokens.space[2] }}
               />
 
               <View
@@ -151,7 +144,7 @@ function AddTransactionSuccess() {
             size="lg"
             onPress={() => router.replace("/modals/add-transaction")}
           />
-          <Button label="Done" size="lg" onPress={() => router.replace("/(tabs)/home")} />
+          <Button label="Done" size="lg" onPress={() => router.dismissTo("/(tabs)/home")} />
         </Animated.View>
     </Container>
     </View>

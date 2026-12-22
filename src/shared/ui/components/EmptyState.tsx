@@ -13,12 +13,6 @@ type Props = {
   /** Custom illustration. A muted glyph is used when omitted. */
   icon?: ReactNode;
   iconName?: IconName;
-  /**
-   * Empty states are one of the four places the product allows an emoji (the
-   * others are the greeting, the success sub-line and the note placeholder).
-   * When set it replaces the glyph tile entirely.
-   */
-  emoji?: string;
   actionLabel?: string;
   onAction?: () => void;
   /** Errors get a red glyph; ordinary emptiness stays neutral. */
@@ -35,7 +29,6 @@ export function EmptyState({
   message,
   icon,
   iconName,
-  emoji,
   actionLabel,
   onAction,
   tone = "neutral",
@@ -45,10 +38,7 @@ export function EmptyState({
 
   return (
     <View className={clsx("w-full items-center justify-center", className)}>
-      {icon ??
-        (emoji ? (
-          <AppText style={{ fontSize: 34, marginBottom: tokens.space[3] }}>{emoji}</AppText>
-        ) : (
+      {icon ?? (
         <View
           style={{
             width: 56,
@@ -66,7 +56,7 @@ export function EmptyState({
             color={glyphColor}
           />
         </View>
-        ))}
+      )}
 
       <AppText variant="lg" style={{ textAlign: "center" }}>
         {title}

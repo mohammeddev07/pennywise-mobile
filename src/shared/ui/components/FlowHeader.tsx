@@ -67,7 +67,7 @@ export function FlowHeader({
             height: tokens.layout.iconTap,
             alignItems: "center",
             justifyContent: "center",
-            borderRadius: tokens.radii.pill,
+            borderRadius: tokens.radii.md,
             backgroundColor: tokens.colors.surface,
             borderWidth: 1,
             borderColor: tokens.colors.stroke,

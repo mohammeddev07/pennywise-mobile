@@ -35,6 +35,15 @@ function renderScreen() {
   );
 }
 
+/** Every filter lives behind one button. */
+const openFilters = () => fireEvent.press(screen.getByLabelText(/^Filters:/));
+const showAll = () => {
+  openFilters();
+  fireEvent.press(screen.getByText("All"));
+  fireEvent.press(screen.getAllByLabelText("Close")[0]);
+};
+const DAY_HEADER = /^[A-Z][a-z]{2} \d{1,2}(, \d{4})?$|^Today$|^Yesterday$/;
+
 beforeEach(() => {
   mockLayoutClass = "compact";
   useAuthStore.setState({ user: { id: "user-A", email: "a@x.io", defaultCurrencyCode: "USD", createdAt: "" } });
@@ -49,19 +58,34 @@ afterEach(async () => {
 });
 
 describe("Activity screen (against the mock API)", () => {
+  it("keeps every filter behind one button, with Describe your filter and custom dates inside", async () => {
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
+    expect(screen.queryByText("Describe your filter")).toBeNull();
+    openFilters();
+    for (const label of ["Describe your filter", "Today", "7 days", "Month", "All", "Custom dates", "Expenses", "Income", "Categories", "Amount", "Payment", "Advanced"]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+    }
+    fireEvent.press(screen.getByText("Custom dates"));
+    expect(screen.queryByText("Describe your filter")).toBeNull();
+    expect(screen.getByText("Apply")).toBeTruthy();
+  });
+
   it("shows server totals and rows; quick filters and All refetch rows AND totals together", async () => {
     renderScreen();
 
     // Default filter is Today; the seeded month has no rows dated today unless today is a seed day.
     await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
 
-    fireEvent.press(screen.getByText("All"));
+    showAll();
     // The whole seeded ledger: the header count is the server's matchedCount.
     const all = mockBackend.state.transactions.filter((t) => !t.deletedAt);
     await waitFor(() => expect(screen.getByText(new RegExp(`· ${all.length} transactions`))).toBeTruthy());
 
     // A quick type filter changes rows and totals together, via one applied query.
+    openFilters();
     fireEvent.press(screen.getByText("Income"));
+    fireEvent.press(screen.getAllByLabelText("Close")[0]);
     const income = all.filter((t) => t.type === "INCOME");
     await waitFor(() => expect(screen.getByText(new RegExp(`· ${income.length} transactions`))).toBeTruthy());
     expect(screen.getByLabelText("Clear all filters")).toBeTruthy();
@@ -74,18 +98,19 @@ describe("Activity screen (against the mock API)", () => {
   it("a non-date sort gives a flat list in server order, with no day headers", async () => {
     renderScreen();
     await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
-    fireEvent.press(screen.getByText("All"));
+    showAll();
     // Date-primary (the default): day headers exist.
-    await waitFor(() => expect(screen.getAllByText(/^[A-Z]{3,9} \d{1,2}$|^TODAY$|^YESTERDAY$/).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText(DAY_HEADER).length).toBeGreaterThan(0));
 
-    fireEvent.press(screen.getByLabelText("Sort"));
+    fireEvent.press(screen.getByLabelText("Sort and export"));
+    fireEvent.press(screen.getByText("Sort"));
     fireEvent.press(screen.getByText("Add sort"));
     fireEvent.press(screen.getAllByText("Date")[0]); // open the field picker of the first key
     fireEvent.press(screen.getAllByText("Amount").at(-1)!); // the sheet renders after the screen's own Amount chip
     fireEvent.press(screen.getByText("Apply"));
 
     await waitFor(() => expect(screen.getByText(/Sorted by Amount \(highest first\)/)).toBeTruthy());
-    expect(screen.queryAllByText(/^[A-Z]{3,9} \d{1,2}$|^TODAY$|^YESTERDAY$/)).toHaveLength(0);
+    expect(screen.queryAllByText(DAY_HEADER)).toHaveLength(0);
     // The list follows the server's order (highest amount first) once the new page lands.
     await waitFor(() => {
       const titles = screen.getAllByText(/Monthly salary|Rent|Side project|Electric bill/).map((n) => n.props.children);
@@ -96,7 +121,7 @@ describe("Activity screen (against the mock API)", () => {
   it("description search commits 300ms after typing, as a single canonical condition", async () => {
     renderScreen();
     await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
-    fireEvent.press(screen.getByText("All"));
+    showAll();
     fireEvent.press(screen.getByLabelText("Search transactions"));
 
     jest.useFakeTimers();
@@ -118,10 +143,10 @@ describe("Activity screen (against the mock API)", () => {
     mockLayoutClass = "medium";
     renderScreen();
     await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
-    fireEvent.press(screen.getByText("All"));
+    showAll();
     await waitFor(() => expect(screen.getByLabelText(/^Sort by Amount/)).toBeTruthy());
     // No day headers in the table: the Date column carries the day.
-    expect(screen.queryAllByText(/^TODAY$|^YESTERDAY$/)).toHaveLength(0);
+    expect(screen.queryAllByText(/^Yesterday$/)).toHaveLength(0);
 
     fireEvent.press(screen.getByLabelText(/^Sort by Amount/));
     await waitFor(() => expect(screen.getByLabelText("Sort by Amount, currently descending")).toBeTruthy());
@@ -141,9 +166,9 @@ describe("Activity screen (against the mock API)", () => {
     await waitFor(() => expect(screen.getByText("Spent")).toBeTruthy());
     mockBackend.offline = true;
     try {
-      fireEvent.press(screen.getByText("All"));
+      showAll();
       await waitFor(() => expect(screen.getByText("Couldn’t load transactions")).toBeTruthy(), { timeout: 3000 });
-      expect(screen.queryByText("UPDATING…")).toBeNull();
+      expect(screen.queryByText("Updating…")).toBeNull();
       expect(screen.getByText(/Can't connect to server/)).toBeTruthy();
     } finally {
       mockBackend.offline = false;

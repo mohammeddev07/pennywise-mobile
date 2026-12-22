@@ -24,9 +24,7 @@ export const fonts = {
 
 /** Sora. Numerals only - amounts, balances, keypad digits, chart values. */
 export const numerals = {
-  // `light` has no Sora counterpart in use; it maps to regular so a shared
-  // weight key never resolves to undefined.
-  light: "Sora_400Regular",
+  light: "Sora_300Light", // large figures
   regular: "Sora_400Regular",
   medium: "Sora_500Medium",
   semibold: "Sora_600SemiBold",
@@ -38,8 +36,16 @@ export const numerals = {
 // tuple, which would not satisfy TextStyle["fontVariant"].
 const TABULAR: "tabular-nums"[] = ["tabular-nums"];
 
+const NO_GLOW = {
+  shadowColor: "transparent",
+  shadowOpacity: 0,
+  shadowRadius: 0,
+  shadowOffset: { width: 0, height: 0 },
+  elevation: 0,
+} as const;
+
 /**
- * Dark-first premium fintech palette.
+ * Graphite and platinum, with green kept for money in and primary actions.
  *
  * Every color in the app comes from here. Keys are stable - screens were
  * written against `colors.surface`, `colors.stroke`, `semantic.income` and so
@@ -55,93 +61,95 @@ export const darkTokens = {
     // Elevation ladder. Nothing in the app should invent a background between
     // these four steps. Depth is layer + hairline + (for the accent only)
     // glow - never a black drop shadow.
-    app: "#0B0D0F",
-    surface: "#121518",
-    card: "#121518",
-    surfaceAlt: "#181C20",
-    surfacePressed: "#20252A",
+    app: "#17181B",
+    surface: "#202225",
+    card: "#202225",
+    surfaceAlt: "#292C30",
+    surfacePressed: "#34383D",
 
     // Ink used *on top of* brand green (primary buttons, the add button).
-    ink: "#0B0D0F",
-    onAccent: "#0B0D0F",
+    ink: "#17181B",
+    onAccent: "#17181B",
 
     // Hairlines. Borders are slightly stronger than dividers so a card edge
     // still reads while an in-card separator stays quiet.
-    stroke: "#FFFFFF12",
-    divider: "#FFFFFF0F",
+    stroke: "#FFFFFF1C",
+    divider: "#FFFFFF14",
     // Top-edge highlight that gives each surface layer its lift. Applied as a
     // 1px inner top border, never as a shadow.
     edgeHighlight: "#FFFFFF14",
 
-    // Text ladder: primary / secondary / tertiary. `subtle` was #66707A, which
-    // measured 3.6:1 on `surface` and 3.4:1 on `surfaceAlt` - under the 4.5:1
-    // floor for the 11-13px text it carries (placeholders, hints, axis labels).
-    // #7D8791 is the same cool grey lifted to 5.0:1 / 4.7:1 and still steps
-    // clearly below `muted` (7.1:1). See docs/ui-polish-spec.md section 2.
-    text: "#F5F7F8",
-    muted: "#98A2AD",
-    subtle: "#7D8791",
+    // Text ladder: primary / secondary / tertiary. All clear 4.5:1 on every surface.
+    text: "#F1F1F0",
+    muted: "#ADB1B7",
+    subtle: "#969BA3",
 
     // Brand. Reserved for primary actions, active nav, selection and success -
     // not for decoration.
-    accent: "#00C805",
-    accentPressed: "#00A804",
+    accent: "#7CC9A0",
+    accentPressed: "#63B288",
 
     // Money semantics.
-    income: "#51D99B",
-    danger: "#FF6B67",
-    dangerPressed: "#D8524E",
-    warning: "#F5A524",
-    success: "#51D99B",
+    income: "#8FCFAE",
+    danger: "#EB958B",
+    dangerPressed: "#D67C72",
+    warning: "#DDB36A",
+    success: "#8FCFAE",
+
+    // Platinum: engraving, tally marks, active navigation. Never an action.
+    foil: "#CBD3DC",
+    // Work in progress, only while a save is running.
+    progress: "#2C5FD0",
 
     black: "#000000",
     white: "#FFFFFF",
 
     // Soft tints. On a dark ground these are alpha washes rather than pastel
     // fills, so they sit on any surface without banding.
-    greenSoft: "#00C8051F",
-    incomeSoft: "#51D99B1F",
-    redSoft: "#FF6B671F",
-    amberSoft: "#F5A5241F",
-    blueSoft: "#5B8CFF1F",
+    greenSoft: "#7CC9A01F",
+    incomeSoft: "#8FCFAE1F",
+    redSoft: "#EB958B1F",
+    amberSoft: "#DDB36A1F",
+    blueSoft: "#5B87F01F",
     purpleSoft: "#8B5CF61F",
     neutralSoft: "#FFFFFF0D",
 
     // Android ripple. Light on dark surfaces, dark on brand-green ones.
     ripple: "#FFFFFF14",
-    rippleOnAccent: "#0B0D0F26",
+    rippleOnAccent: "#17181B26",
   },
 
   semantic: {
-    bg: "#0B0D0F",
-    surface: "#121518",
-    surfaceAlt: "#181C20",
-    surfacePressed: "#20252A",
-    text: "#F5F7F8",
-    textMuted: "#98A2AD",
-    textSubtle: "#7D8791",
-    border: "#FFFFFF12",
-    divider: "#FFFFFF0F",
-    primary: "#00C805",
-    primaryPressed: "#00A804",
-    primarySoft: "#00C8051F",
-    danger: "#FF6B67",
-    dangerSoft: "#FF6B671F",
-    warning: "#F5A524",
-    warningSoft: "#F5A5241F",
-    success: "#51D99B",
-    info: "#5B8CFF",
-    infoSoft: "#5B8CFF1F",
+    bg: "#17181B",
+    surface: "#202225",
+    surfaceAlt: "#292C30",
+    surfacePressed: "#34383D",
+    text: "#F1F1F0",
+    textMuted: "#ADB1B7",
+    textSubtle: "#969BA3",
+    border: "#FFFFFF1C",
+    divider: "#FFFFFF14",
+    primary: "#7CC9A0",
+    primaryPressed: "#63B288",
+    primarySoft: "#7CC9A01F",
+    danger: "#EB958B",
+    dangerSoft: "#EB958B1F",
+    warning: "#DDB36A",
+    warningSoft: "#DDB36A1F",
+    success: "#8FCFAE",
+    info: "#5B87F0",
+    infoSoft: "#5B87F01F",
     purple: "#8B5CF6",
     purpleSoft: "#8B5CF61F",
     neutralSoft: "#FFFFFF0D",
-    ink: "#0B0D0F",
+    ink: "#17181B",
 
     // Money semantics. Applied everywhere a signed amount is displayed via
     // `amountColor()` in @/shared/ui/theme/money - never read these directly
     // from a screen, so the whole app can be re-tuned from one place.
-    income: "#51D99B",
-    expense: "#FF6B67",
+    income: "#8FCFAE",
+    // Spending is the normal case, so it reads as text; red means over budget or destructive.
+    expense: "#F1F1F0",
   },
 
   /**
@@ -176,14 +184,13 @@ export const darkTokens = {
 
   /**
    * Allowed radii only. Equivalent components must share a value.
-   * Nothing in the app corners tighter than 14.
    */
   radii: {
-    sm: 14, // small chips, tiny tiles
-    key: 22, // keypad keys
-    md: 22, // inputs, fields, buttons with a fixed width
-    lg: 28, // cards
-    xl: 32, // sheets
+    sm: 8, // small chips, tiny tiles
+    key: 12, // keypad keys
+    md: 12, // inputs, fields, buttons with a fixed width
+    lg: 14, // cards
+    xl: 20, // sheets
     pill: 9999, // pills, filter chips, the dock, primary buttons
   },
 
@@ -196,36 +203,34 @@ export const darkTokens = {
    * once a named family is set; `AppText`'s `weight` prop swaps the family.
    */
   typography: {
-    // Overline / caps label. Written in caps at the call site; never sentence case.
-    xs: { fontSize: 11, lineHeight: 15, fontFamily: fonts.semibold, letterSpacing: 2 },
-    // Caption: sentence-case helper text, tooltips, axis labels, table cells. Same
-    // family as body, no tracking - the +2 tracking on `xs` is for caps only and
-    // made sentence-case notes read as spaced-out and clipped month labels.
+    // Small label. Sentence case.
+    xs: { fontSize: 12, lineHeight: 16, fontFamily: fonts.medium, letterSpacing: 0.1 },
+    // Caption: helper text, tooltips, axis labels, table cells.
     caption: { fontSize: 12, lineHeight: 17, fontFamily: fonts.medium, letterSpacing: 0.1 },
     // Body / meta
     sm: { fontSize: 13, lineHeight: 19, fontFamily: fonts.regular },
     // Row title / button label
     base: { fontSize: 15, lineHeight: 21, fontFamily: fonts.regular },
     // Section title
-    lg: { fontSize: 17, lineHeight: 23, fontFamily: fonts.bold, letterSpacing: -0.2 },
-    xl: { fontSize: 20, lineHeight: 27, fontFamily: fonts.bold, letterSpacing: -0.3 },
+    lg: { fontSize: 17, lineHeight: 23, fontFamily: fonts.semibold, letterSpacing: -0.2 },
+    xl: { fontSize: 20, lineHeight: 27, fontFamily: fonts.semibold, letterSpacing: -0.3 },
     // Screen title
-    "2xl": { fontSize: 26, lineHeight: 32, fontFamily: fonts.bold, letterSpacing: -0.6 },
-    "3xl": { fontSize: 30, lineHeight: 38, fontFamily: fonts.bold, letterSpacing: -0.8 },
+    "2xl": { fontSize: 26, lineHeight: 32, fontFamily: fonts.medium, letterSpacing: -0.6 },
+    "3xl": { fontSize: 30, lineHeight: 38, fontFamily: fonts.medium, letterSpacing: -0.8 },
 
     // ---- Money. Sora, tabular. ----
     // Amount S: list rows, compact stats.
     amountSm: {
       fontSize: 15,
       lineHeight: 20,
-      fontFamily: numerals.bold,
+      fontFamily: numerals.medium,
       fontVariant: TABULAR,
     },
     // Display M: net figures, the success receipt.
     amount: {
       fontSize: 44,
       lineHeight: 50,
-      fontFamily: numerals.bold,
+      fontFamily: numerals.light,
       letterSpacing: -1.2,
       fontVariant: TABULAR,
     },
@@ -233,7 +238,7 @@ export const darkTokens = {
     display: {
       fontSize: 62,
       lineHeight: 64,
-      fontFamily: numerals.bold,
+      fontFamily: numerals.light,
       letterSpacing: -1,
       fontVariant: TABULAR,
     },
@@ -242,7 +247,7 @@ export const darkTokens = {
     displayLg: {
       fontSize: 72,
       lineHeight: 74,
-      fontFamily: numerals.bold,
+      fontFamily: numerals.light,
       letterSpacing: -2,
       fontVariant: TABULAR,
     },
@@ -279,13 +284,13 @@ export const darkTokens = {
     /** Window-width breakpoints (dp / CSS px). `compact` is a phone. */
     breakpoints: { medium: 600, expanded: 1024 },
     screenPaddingXMedium: 32,
-    tabBarHeight: 78,
-    fabSize: 58,
+    tabBarHeight: 72,
+    fabSize: 54,
   },
 
-  /** Icon sizing. One family (Lucide), stroke 2.2, round caps and joins. */
+  /** Icon sizing. One family (Lucide), stroke 1.6, round caps and joins. */
   icon: {
-    strokeWidth: 2.2,
+    strokeWidth: 1.6,
     nav: 22, // tab bar and screen headers
     row: 19, // list keys, settings rows
     chip: 16, // chips and inline
@@ -312,14 +317,14 @@ export const darkTokens = {
    * moves first, the screen answers.
    */
   spring: {
-    snappy: { stiffness: 380, damping: 22 },
+    snappy: { stiffness: 380, damping: 40 },
     gentle: { stiffness: 260, damping: 28 },
-    bouncy: { stiffness: 260, damping: 12 },
-    key: { stiffness: 420, damping: 18 }, // keypad key release
-    digit: { stiffness: 340, damping: 20 }, // a digit landing
-    thumb: { stiffness: 300, damping: 24 }, // segmented control thumb
-    chipIcon: { stiffness: 400, damping: 15 }, // category chip icon pop
-    list: { stiffness: 280, damping: 24 }, // row insert / stagger
+    bouncy: { stiffness: 260, damping: 32 },
+    key: { stiffness: 420, damping: 42 }, // keypad key release
+    digit: { stiffness: 340, damping: 38 }, // a digit landing
+    thumb: { stiffness: 300, damping: 36 }, // segmented control thumb
+    chipIcon: { stiffness: 400, damping: 40 }, // category chip icon pop
+    list: { stiffness: 280, damping: 34 }, // row insert / stagger
   },
 
   /**
@@ -354,58 +359,15 @@ export const darkTokens = {
     tabBar: { ios: {}, android: { elevation: 0 } },
   },
 
-  /** Accent glows. `shadowOffset` stays at zero so the light reads as a bloom. */
-  glow: {
-    // Add button, primary CTA.
-    accent: {
-      shadowColor: "#00C805",
-      shadowOpacity: 0.45,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: 0 },
-      elevation: 0,
-    },
-    // Softer: chart point, selected chip.
-    accentSoft: {
-      shadowColor: "#00C805",
-      shadowOpacity: 0.25,
-      shadowRadius: 16,
-      shadowOffset: { width: 0, height: 0 },
-      elevation: 0,
-    },
-    // The success check.
-    success: {
-      shadowColor: "#51D99B",
-      shadowOpacity: 0.5,
-      shadowRadius: 40,
-      shadowOffset: { width: 0, height: 0 },
-      elevation: 0,
-    },
-    // Expense-mode CTA, so the mode reads without relying on color alone.
-    danger: {
-      shadowColor: "#FF6B67",
-      shadowOpacity: 0.35,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: 0 },
-      elevation: 0,
-    },
-    none: {
-      shadowColor: "transparent",
-      shadowOpacity: 0,
-      shadowRadius: 0,
-      shadowOffset: { width: 0, height: 0 },
-      elevation: 0,
-    },
-  },
+  /** The design has no glow; the keys stay so a surface can opt out in one place. */
+  glow: { accent: NO_GLOW, accentSoft: NO_GLOW, success: NO_GLOW, danger: NO_GLOW, none: NO_GLOW },
 
-  /**
-   * Ambient screen wash. A single radial-ish gradient at the top edge, never
-   * above 12% alpha, that tints a screen to its mode. Consumed by `Screen`.
-   */
+  /** Top-edge wash consumed by `Screen`: one quiet lift, the same for every mode. */
   ambient: {
-    accent: ["#00C8051A", "#00C80500"],
-    income: ["#51D99B1A", "#51D99B00"],
-    expense: ["#FF6B671A", "#FF6B6700"],
-    neutral: ["#FFFFFF0A", "#FFFFFF00"],
+    accent: ["#FFFFFF08", "#FFFFFF00"],
+    income: ["#7CC9A014", "#7CC9A000"],
+    expense: ["#FFFFFF08", "#FFFFFF00"],
+    neutral: ["#FFFFFF08", "#FFFFFF00"],
     none: ["#00000000", "#00000000"],
   },
 } as const;
@@ -413,13 +375,14 @@ export const darkTokens = {
 type Palette = { [K in keyof typeof darkTokens.colors]: string };
 export const lightColors: Palette = {
   ...darkTokens.colors,
-  app: '#F4F6F5', surface: '#FFFFFF', card: '#FFFFFF', surfaceAlt: '#E9EEEB', surfacePressed: '#DEE6E0',
-  text: '#17251D', muted: '#435349', subtle: '#5E6F64',
-  stroke: '#17251D26', divider: '#17251D18', edgeHighlight: '#FFFFFF',
-  accent: '#087A30', accentPressed: '#056225', onAccent: '#FFFFFF',
-  income: '#087A30', danger: '#B92E35', dangerPressed: '#962029', success: '#087A30', warning: '#8A5700',
-  greenSoft: '#087A3014', incomeSoft: '#087A3014', redSoft: '#B92E3514', amberSoft: '#8A570014',
-  neutralSoft: '#17251D0D', ripple: '#17251D14', rippleOnAccent: '#FFFFFF26',
+  app: '#F2F3F4', surface: '#FFFFFF', card: '#FFFFFF', surfaceAlt: '#E8EAED', surfacePressed: '#DBDFE3',
+  text: '#1A1C1F', muted: '#474B52', subtle: '#5F646C',
+  stroke: '#1A1C1F24', divider: '#1A1C1F18', edgeHighlight: '#1A1C1F24',
+  accent: '#1F6B49', accentPressed: '#185539', onAccent: '#FFFFFF',
+  income: '#1F6B49', danger: '#A43A30', dangerPressed: '#872C23', success: '#1F6B49', warning: '#7A5410',
+  foil: '#4A5665',
+  greenSoft: '#1F6B4914', incomeSoft: '#1F6B4914', redSoft: '#A43A3014', amberSoft: '#7A541014',
+  neutralSoft: '#1A1C1F0D', ripple: '#1A1C1F14', rippleOnAccent: '#FFFFFF26',
 };
 const lightSemantic = {
   ...darkTokens.semantic, bg: lightColors.app, surface: lightColors.surface, surfaceAlt: lightColors.surfaceAlt,
@@ -428,7 +391,7 @@ const lightSemantic = {
   primary: lightColors.accent, primaryPressed: lightColors.accentPressed, primarySoft: lightColors.greenSoft,
   danger: lightColors.danger, dangerSoft: lightColors.redSoft, warning: lightColors.warning,
   warningSoft: lightColors.amberSoft, success: lightColors.success, neutralSoft: lightColors.neutralSoft,
-  income: lightColors.income, expense: lightColors.danger,
+  income: lightColors.income, expense: lightColors.text,
 };
 /** Runtime getters also keep non-React formatting helpers on the current palette.
  * Screens subscribe with useResolvedAppearance; no navigation tree is remounted.
@@ -437,10 +400,6 @@ export const tokens = {
   ...darkTokens,
   get colors(): Palette { return getResolvedAppearance() === 'light' ? lightColors : darkTokens.colors; },
   get semantic() { return getResolvedAppearance() === 'light' ? lightSemantic : darkTokens.semantic; },
-  get glow() { return getResolvedAppearance() === 'light' ? {
-    accent: darkTokens.glow.none, accentSoft: darkTokens.glow.none, success: darkTokens.glow.none,
-    danger: darkTokens.glow.none, none: darkTokens.glow.none,
-  } : darkTokens.glow; },
 };
 
 /**
@@ -461,7 +420,7 @@ export type AmbientTone = keyof typeof tokens.ambient;
 /** Convenience for the `$` prefix rule: Sora, tertiary, ~50% of the number. */
 export function currencyPrefixStyle(amountSize: number): TextStyle {
   return {
-    fontFamily: numerals.bold,
+    fontFamily: numerals.light,
     fontSize: Math.round(amountSize * 0.5),
     color: tokens.colors.subtle,
     lineHeight: Math.round(amountSize * 0.62),

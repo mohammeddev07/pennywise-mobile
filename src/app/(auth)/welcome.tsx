@@ -6,7 +6,7 @@ import { router, useFocusEffect } from "expo-router";
 import { Button } from "@/shared/ui/components/Button";
 import { AppText } from "@/shared/ui/components/AppText";
 import { Card } from "@/shared/ui/components/Card";
-import { CharacterWidget } from "@/shared/ui/components/CharacterWidget";
+import { Seal } from "@/features/home/ui/Seal";
 import { tokens } from "@/shared/ui/theme/tokens";
 import { Icon } from "@/shared/ui/components/Icon";
 import { Container } from "@/shared/ui/components/Screen";
@@ -36,7 +36,7 @@ export default function WelcomeScreen() {
 
         <Card variant="surface" className="mt-10 flex-1 justify-center">
           <View className="items-center">
-            <CharacterWidget state="happy" size={86} />
+            <Seal entries={28} size={148} color={tokens.colors.foil} />
             <AppText variant="xl" className="mt-6 text-center">
               Your money, clear at a glance
             </AppText>

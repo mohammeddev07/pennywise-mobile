@@ -3,7 +3,7 @@ import { isDatePrimarySort, type SortState } from "./filterModel";
 import { addDaysYmd, formatYmd, type Ymd } from "@/shared/utils/ledgerDate";
 
 export type ActivityRow =
-  | { type: "header"; id: string; title: string; /** null while more of that day may still be on a later page. */ netMinor: number | null }
+  | { type: "header"; id: string; title: string; day: Ymd; /** null while more of that day may still be on a later page. */ netMinor: number | null }
   | { type: "tx"; id: string; tx: Transaction; /** A divider only between two rows of the same group. */ divider: boolean };
 
 export function dayTitle(day: Ymd, today: Ymd) {
@@ -39,7 +39,7 @@ export function buildActivityRows(
       j += 1;
     }
     const complete = j < txs.length || !opts.hasMore;
-    out.push({ type: "header", id: `h_${day}_${i}`, title: dayTitle(day, opts.today), netMinor: complete ? net : null });
+    out.push({ type: "header", id: `h_${day}_${i}`, title: dayTitle(day, opts.today), day, netMinor: complete ? net : null });
     for (let k = i; k < j; k++) out.push({ type: "tx", id: txs[k].id, tx: txs[k], divider: k < j - 1 });
     i = j;
   }

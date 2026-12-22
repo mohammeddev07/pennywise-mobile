@@ -98,7 +98,7 @@ export function SegmentedControl<T extends string>({
         height: tokens.layout.controlHeight,
         flexDirection: "row",
         alignItems: "center",
-        borderRadius: tokens.radii.pill,
+        borderRadius: tokens.radii.md,
         backgroundColor: tokens.colors.surface,
         borderWidth: 1,
         borderColor: tokens.colors.stroke,
@@ -115,7 +115,7 @@ export function SegmentedControl<T extends string>({
               left: PAD,
               top: PAD,
               bottom: PAD,
-              borderRadius: tokens.radii.pill,
+              borderRadius: tokens.radii.sm,
               borderWidth: 1,
             },
             indicator,
@@ -155,7 +155,7 @@ export function SegmentedControl<T extends string>({
             ) : null}
             <AppText
               variant="base"
-              weight="bold"
+              weight="semibold"
               style={{ color: active ? color : tokens.colors.muted }}
             >
               {item.label}

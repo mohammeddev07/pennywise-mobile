@@ -1,4 +1,7 @@
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
+import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { format, isSameDay, parseISO, subDays } from "date-fns";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -16,7 +19,7 @@ import { HapticPressable } from "@/shared/ui/components/HapticPressable";
 import { CategoryIcon } from "@/shared/ui/components/CategoryIcon";
 import { MoneyAmount } from "@/shared/ui/components/MoneyAmount";
 import { formatCurrency } from "@/shared/utils/formatCurrency";
-import { amountColor } from "@/shared/ui/theme/money";
+import { Icon, type IconName } from "@/shared/ui/components/Icon";
 
 function safeDate(iso: string) {
   try {
@@ -68,12 +71,8 @@ export function TransactionRow({
   const currency = useBookCurrency(item.bookId);
   const isIncome = item.type === "INCOME";
 
-  // The tile carries the category's own icon and color, so a long list is
-  // scannable by category. Direction is never carried by the tile alone: the
-  // amount always shows both a sign and a money color.
   const category = useCategoriesStore((s) => s.categories.find((c) => c.id === item.categoryId));
   const tileIcon = category?.icon ?? (isIncome ? "arrow-down" : "arrow-up");
-  const tileColor = category?.color ?? amountColor(item.type);
 
   const primary = (item.title || "").trim() || (item.categoryName || "").trim() || "Transaction";
   const categoryLabel = (item.categoryName || "Uncategorized").trim() || "Uncategorized";
@@ -82,12 +81,32 @@ export function TransactionRow({
     .filter(Boolean)
     .join(" · ");
 
+  // A deleted row folds shut while the server confirms, and reopens if that fails.
+  const open = useSharedValue(1);
+  const height = useSharedValue(0);
+  const swipe = useRef<SwipeableMethods>(null);
+  const swiped = useRef(false);
+  useEffect(() => {
+    // Lists recycle rows: a new transaction must never inherit a folded or swiped one.
+    open.value = 1;
+    swiped.current = false;
+    swipe.current?.reset?.();
+  }, [item.id, open]);
+  const fold = useAnimatedStyle(() => ({
+    opacity: open.value,
+    maxHeight: open.value === 1 ? 1000 : height.value * open.value,
+    overflow: "hidden" as const,
+  }));
+
   const onDelete = () => {
     confirmDestructive("Delete transaction?", "This action cannot be undone.", async () => {
+      open.value = withTiming(0, { duration: tokens.motion.slow });
       try {
         await deleteTransaction(item);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
       } catch (error) {
+        open.value = withTiming(1, { duration: tokens.motion.base });
+        swipe.current?.close?.();
         showError(error, "Could not delete transaction.");
       }
     });
@@ -112,7 +131,11 @@ export function TransactionRow({
 
   const row = (
     <HapticPressable
-      onPress={() => router.push({ pathname: "/modals/transaction-details", params: { id: item.id, bookId: item.bookId } })}
+      onPress={() => {
+        // The end of a swipe, or a tap on a row showing its actions, is not a request for details.
+        if (swiped.current) return swipe.current?.close?.();
+        router.push({ pathname: "/modals/transaction-details", params: { id: item.id, bookId: item.bookId } });
+      }}
       onLongPress={openActions}
       // Opening the detail screen is a read - silent. The write it may lead to
       // fires its own confirmation.
@@ -130,10 +153,10 @@ export function TransactionRow({
         paddingHorizontal: embedded ? 0 : tokens.space[4],
       }}
     >
-      <CategoryIcon icon={tileIcon} color={tileColor} size={40} rounded="full" />
+      <CategoryIcon icon={tileIcon} size={36} />
 
       <View style={{ flex: 1, marginLeft: tokens.space[3], paddingRight: tokens.space[3] }}>
-        <AppText variant="base" weight="semibold" numberOfLines={1}>
+        <AppText variant="base" weight="medium" numberOfLines={1}>
           {primary}
         </AppText>
         <AppText variant="sm" tone="muted" numberOfLines={1} style={{ marginTop: 2 }}>
@@ -145,12 +168,56 @@ export function TransactionRow({
     </HapticPressable>
   );
 
-  if (embedded) return row;
+  if (embedded && !enableActions) return row;
+  if (embedded)
+    return (
+      <Animated.View
+        onLayout={(e) => {
+          if (open.value === 1) height.value = e.nativeEvent.layout.height;
+        }}
+        style={fold}
+      >
+        <ReanimatedSwipeable
+          ref={swipe}
+          friction={1.6}
+          onSwipeableOpenStartDrag={() => {
+            swiped.current = true;
+          }}
+          onSwipeableClose={() => {
+            swiped.current = false;
+          }}
+          overshootRight={false}
+          rightThreshold={36}
+          renderRightActions={() => (
+            <View style={{ flexDirection: "row" }}>
+              <SwipeAction icon="copy-outline" label={`Duplicate ${primary}`} color={tokens.colors.text} background={tokens.colors.surfaceAlt} onPress={() => { swipe.current?.close?.(); onDuplicate(); }} />
+              <SwipeAction icon="trash-outline" label={`Delete ${primary}`} color={tokens.colors.danger} background={tokens.colors.redSoft} onPress={onDelete} />
+            </View>
+          )}
+        >
+          <View style={{ backgroundColor: tokens.colors.app }}>{row}</View>
+        </ReanimatedSwipeable>
+      </Animated.View>
+    );
 
   return (
     <Card variant="surface" padding={0} style={{ overflow: "hidden" }}>
       {row}
     </Card>
+  );
+}
+
+function SwipeAction({ icon, label, color, background, onPress }: { icon: IconName; label: string; color: string; background: string; onPress: () => void }) {
+  return (
+    <HapticPressable
+      onPress={onPress}
+      pressScale={1}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={{ width: 68, height: "100%", alignItems: "center", justifyContent: "center", backgroundColor: background }}
+    >
+      <Icon name={icon} color={color} />
+    </HapticPressable>
   );
 }
 

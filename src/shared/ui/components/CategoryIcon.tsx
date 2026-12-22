@@ -11,12 +11,10 @@ export function alphaColor(color: string | undefined, alpha = "22") {
 
 export function CategoryIcon({
   icon,
-  color = tokens.colors.accent,
   size = 40,
   rounded = "full",
 }: {
   icon: IconName | string;
-  color?: string;
   size?: number;
   rounded?: "full" | "lg";
 }) {
@@ -26,15 +24,13 @@ export function CategoryIcon({
         width: size,
         height: size,
         borderRadius: rounded === "full" ? tokens.radii.pill : tokens.radii.md,
-        // A category icon never floats bare: it sits in a circle filled with
-        // its own color at ~13% alpha, with the glyph stroked in the full
-        // value. No hairline - the tint is the shape.
-        backgroundColor: alphaColor(color, "22"),
+        borderWidth: 1,
+        borderColor: tokens.colors.stroke,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
-      <Icon name={icon as any} size={Math.round(size * 0.48)} color={color} />
+      <Icon name={icon as any} size={Math.round(size * 0.48)} color={tokens.colors.text} />
     </View>
   );
 }

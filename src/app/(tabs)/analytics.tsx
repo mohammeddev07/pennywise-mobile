@@ -22,6 +22,7 @@ import {
   series,
   type InsightsBucket,
 } from "@/features/transactions/insights";
+import { ReviewPanel } from "@/features/review/ui/ReviewPanel";
 import { DrillBreadcrumb } from "@/features/transactions/ui/DrillBreadcrumb";
 import type { CategoryTotal, TransactionType } from "@/shared/types/transactionQuery";
 import { AppText } from "@/shared/ui/components/AppText";
@@ -104,6 +105,7 @@ function AnalyticsScreen() {
   const showError = useUndoToastStore((s) => s.showError);
   const bookCurrency = useBookCurrency(selectedBookId);
 
+  const [view, setView] = useState<"review" | "trends">("review");
   const [bucket, setBucket] = useState<InsightsBucket>("MONTH");
   const [type, setType] = useState<TransactionType>("EXPENSE");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -117,7 +119,7 @@ function AnalyticsScreen() {
     () => (filters.ready && filters.revision > 0 ? buildQuery(setQuickDate(filters.root, span), [], filters.today) : null),
     [filters.ready, filters.revision, filters.root, span, filters.today]
   );
-  const analysisQuery = useAnalysis(query, bucket);
+  const analysisQuery = useAnalysis(query, bucket, view === "trends");
   // While a new window or filter loads, the previous figures stay on screen dimmed and
   // labelled "Updating" (see `updating`) instead of collapsing to skeletons - that swap
   // made every Months/Years toggle flash. They are never shown as an answer after an error.
@@ -210,8 +212,12 @@ function AnalyticsScreen() {
           alignSelf: "center",
         }}
       >
-        <ScreenHeader title="Insights" />
+        <ScreenHeader
+          title="Review"
+          right={<LinkButton label={view === "review" ? "Trends" : "This period"} onPress={() => setView(view === "review" ? "trends" : "review")} />}
+        />
         <BookSwitcherPill />
+        {view === "review" ? <ReviewPanel /> : <>
         <DrillBreadcrumb scope={filters.scope} />
 
         {/* Side by side: two stacked 56px controls cost 124px of a phone screen before any data. */}
@@ -231,7 +237,7 @@ function AnalyticsScreen() {
             <SegmentedControl
               motion="calm"
               items={[
-                { label: "Spending", value: "EXPENSE", color: tokens.colors.danger },
+                { label: "Spending", value: "EXPENSE", color: tokens.colors.text },
                 { label: "Income", value: "INCOME", color: tokens.colors.income },
               ]}
               value={type}
@@ -253,7 +259,7 @@ function AnalyticsScreen() {
               ))}
             </ScrollView>
             <AppText variant="caption" tone="subtle" style={{ marginTop: tokens.space[1] }}>
-              Filters are shared with Activity. Insights uses its own date window above.
+              Filters are shared with Activity. Trends uses its own dates above.
             </AppText>
           </View>
         ) : null}
@@ -306,7 +312,6 @@ function AnalyticsScreen() {
         ) : !hasActivity ? (
           <View style={{ marginTop: tokens.space[8] }}>
             <EmptyState
-              emoji="🌱"
               iconName="stats-chart-outline"
               title={filtered ? "No matching transactions" : "Not enough activity yet"}
               message={
@@ -323,8 +328,8 @@ function AnalyticsScreen() {
             {/* Totals over the whole window and filter */}
             <View style={{ marginTop: tokens.space[6], opacity: updating ? 0.6 : 1 }}>
               <AppText variant="xs" tone="muted">
-                NET · {analysis.matchedCount} {analysis.matchedCount === 1 ? "TRANSACTION" : "TRANSACTIONS"}
-                {updating ? " · UPDATING…" : ""}
+                Net · {analysis.matchedCount} {analysis.matchedCount === 1 ? "transaction" : "transactions"}
+                {updating ? " · Updating…" : ""}
               </AppText>
               <MoneyAmount
                 value={money(analysis.netMinor)}
@@ -508,6 +513,7 @@ function AnalyticsScreen() {
             ) : null}
           </>
         )}
+        </>}
       </ScrollView>
     </View>
   );

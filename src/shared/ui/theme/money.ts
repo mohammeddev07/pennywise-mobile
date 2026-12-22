@@ -5,11 +5,8 @@ export type MoneyKind = "INCOME" | "EXPENSE" | "income" | "expense";
 /**
  * Single source of truth for money color across the app.
  *
- * Income is green and expense is red everywhere a signed amount is shown:
- * lists, detail, totals, the add flow. Routing every call site through here is
- * deliberate - the red-expense decision diverges from the reference mocks
- * (which keep expenses neutral so red reads as an alert), so keeping it in one
- * function means the whole app can be re-tuned by editing this file alone.
+ * Income is green; spending is plain text, because it is the normal case and red
+ * is kept for "over budget" and "delete". The printed sign carries direction.
  */
 export function amountColor(kind: MoneyKind) {
   const isIncome = kind === "INCOME" || kind === "income";
@@ -19,7 +16,7 @@ export function amountColor(kind: MoneyKind) {
 /** Tint behind a money value (status pills, icon tiles). */
 export function amountSoftColor(kind: MoneyKind) {
   const isIncome = kind === "INCOME" || kind === "income";
-  return isIncome ? tokens.colors.greenSoft : tokens.colors.redSoft;
+  return isIncome ? tokens.colors.greenSoft : tokens.colors.neutralSoft;
 }
 
 /**
@@ -28,5 +25,5 @@ export function amountSoftColor(kind: MoneyKind) {
  * `amountColor`: green on every positive balance would be noise.
  */
 export function balanceColor(amountMinor: number) {
-  return amountMinor < 0 ? tokens.semantic.expense : tokens.semantic.text;
+  return amountMinor < 0 ? tokens.colors.danger : tokens.semantic.text;
 }

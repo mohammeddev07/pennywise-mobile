@@ -155,7 +155,7 @@ export function CustomRangeSheet({
       }}
     >
       <AppText variant="xs" tone="muted">
-        {label.toUpperCase()}
+        {label}
       </AppText>
       <AppText variant="base" weight="semibold" style={{ marginTop: 2 }}>
         {formatYmd(ymd)}
