@@ -66,7 +66,6 @@ export function IconButton({
       onPressOut={() => setPressed(false)}
       android_ripple={{
         color: tone === "primary" ? tokens.colors.rippleOnAccent : tokens.colors.ripple,
-        borderless: true,
       }}
       style={{
         width: Math.max(size, tokens.layout.minTap),

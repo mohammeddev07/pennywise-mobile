@@ -62,13 +62,15 @@ const VISIBLE_TABS = ["home", "transactions", "analytics", "settings"];
 
 
 /** The add button. Its press floods the screen from the button, and the amount screen opens under it. */
-function AddButton({ onPress }: { onPress: () => void }) {
+function AddButton({ onPrepare, onPress }: { onPrepare: () => void; onPress: () => void }) {
   const spill = useInkStore((s) => s.spill);
   const circle = useRef<View>(null);
   const size = tokens.layout.fabSize;
 
   const open = () => {
     if (!circle.current?.measureInWindow) return onPress();
+    // Built while the ink spreads, so there is something to show the moment it covers.
+    onPrepare();
     circle.current.measureInWindow((x, y, w, h) => spill({ x: x + w / 2, y: y + h / 2, color: tokens.colors.app, onCover: onPress }));
   };
 
@@ -241,7 +243,7 @@ export function BottomNavigation({ state, navigation }: NavBarProps) {
         >
           {items.map((route) => {
             if (route.name === "__add__") {
-              return <AddButton key="__add__" onPress={() => router.push("/modals/add-transaction")} />;
+              return <AddButton key="__add__" onPrepare={() => router.prefetch("/modals/add-transaction")} onPress={() => router.push("/modals/add-transaction")} />;
             }
 
             const index = state.routes.findIndex((r) => r.key === route.key);

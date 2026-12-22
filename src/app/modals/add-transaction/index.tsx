@@ -160,14 +160,17 @@ function AddTransactionAmount() {
                 paddingHorizontal: paddingX,
               }}
             >
-              <OdometerAmount
-                value={formattedAmount}
-                majorFontSize={heroFontSize}
-                minorFontSize={Math.round(heroFontSize * 0.5)}
-                // The hero takes the money color of the selected direction, so
-                // expense and income are distinguishable before the save.
-                color={valueNum > 0 ? amountColor(kind) : tokens.colors.subtle}
-              />
+              {/* Each wheel holds every digit; without one label a screen reader reads them all. */}
+              <View accessible accessibilityLabel={`${kind === "EXPENSE" ? "Expense" : "Income"} ${formattedAmount}`}>
+                <OdometerAmount
+                  value={formattedAmount}
+                  majorFontSize={heroFontSize}
+                  minorFontSize={Math.round(heroFontSize * 0.5)}
+                  // The hero takes the money color of the selected direction, so
+                  // expense and income are distinguishable before the save.
+                  color={valueNum > 0 ? amountColor(kind) : tokens.colors.subtle}
+                />
+              </View>
 
               <AppText variant="sm" tone="muted" style={{ marginTop: tokens.space[4] }}>
                 {selectedBook?.name}, {currency}

@@ -4,8 +4,10 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { useInkStore, type Ink } from "@/shared/ui/state/useInkStore";
 
-const COVER_MS = 300;
+const COVER_MS = 240;
 const FADE_MS = 200;
+/** The timer starts a few frames before the UI thread draws; without this the change shows at the edges. */
+const SETTLE_MS = 40;
 
 /** Mounted once at the root. Used by the theme switch and the add button. */
 export function InkOverlay() {
@@ -17,7 +19,8 @@ function Spill({ ink }: { ink: Ink }) {
   const { width, height } = useWindowDimensions();
   const reduceMotion = useReducedMotion();
   const clear = useInkStore((s) => s.clear);
-  const radius = Math.hypot(Math.max(ink.x, width - ink.x), Math.max(ink.y, height - ink.y));
+  // Oversized, so the far corner is covered even if a slow theme change holds the last frames.
+  const radius = 1.15 * Math.hypot(Math.max(ink.x, width - ink.x), Math.max(ink.y, height - ink.y));
   const scale = useSharedValue(0);
   const opacity = useSharedValue(1);
 
@@ -34,8 +37,8 @@ function Spill({ ink }: { ink: Ink }) {
       covered = true;
       ink.onCover();
       opacity.value = withTiming(0, { duration: FADE_MS });
-    }, COVER_MS);
-    const done = setTimeout(clear, COVER_MS + FADE_MS);
+    }, COVER_MS + SETTLE_MS);
+    const done = setTimeout(clear, COVER_MS + SETTLE_MS + FADE_MS);
     return () => {
       clearTimeout(cover);
       clearTimeout(done);

@@ -53,6 +53,12 @@ const FOCUS_RING = {
 } as const;
 
 /**
+ * Do NOT pass `android_ripple.borderless` to a pressable that paints its own
+ * background or border. Android draws the whole background, not just the
+ * ripple, onto a parent view, and inside a scroll view it disappears.
+ */
+
+/**
  * Do NOT call `cssInterop(APressable, { className: "style" })` on this.
  *
  * It looks like the fix for "className is dropped on an animated component",

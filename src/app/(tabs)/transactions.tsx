@@ -508,7 +508,7 @@ function TransactionsScreen() {
             }
           />
 
-          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-end", columnGap: tokens.space[2] }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", columnGap: tokens.space[2] }}>
             <BookSwitcherPill />
             <FilterChip
               label={filterCount > 0 ? `${rangeLabel}, ${filterCount} more` : rangeLabel}

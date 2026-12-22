@@ -80,7 +80,7 @@ export function FilterChip({
       accessibilityLabel={accessibilityLabel}
       accessibilityState={{ selected: active }}
       accessibilityHint={clearable && active ? "Removes this filter" : undefined}
-      android_ripple={{ color: tokens.colors.ripple, borderless: true }}
+      android_ripple={{ color: tokens.colors.ripple }}
       style={[
         {
           height: tokens.layout.chipHeight,
