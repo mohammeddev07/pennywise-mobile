@@ -35,6 +35,7 @@ import {
 import { fonts, tokens } from "@/shared/ui/theme/tokens";
 import { UndoToast } from "@/shared/ui/components/UndoToast";
 import { InkOverlay } from "@/shared/ui/components/InkOverlay";
+import { ThemeReveal } from "@/shared/ui/components/ThemeReveal";
 import { ExportToast } from "@/shared/ui/components/ExportToast";
 import { UpdateToast } from "@/shared/ui/components/UpdateToast";
 import { useUpdateToastStore } from "@/shared/ui/state/useUpdateToastStore";
@@ -88,6 +89,7 @@ export function DataBootstrap() {
 }
 
 export default function RootLayout() {
+  const screen = useRef<View>(null);
   const appearance = useResolvedAppearance();
   const appearancePreference = useSettingsStore((s) => s.appearance);
   // Native chrome (alerts, keyboards, pickers) follows the in-app choice too.
@@ -179,36 +181,39 @@ export default function RootLayout() {
           <View style={[{ flex: 1, backgroundColor: tokens.colors.app }, vars(Object.fromEntries(Object.entries({ ...tokens.colors,
             accentSoft: tokens.colors.greenSoft, dangerSoft: tokens.colors.redSoft, warningSoft: tokens.colors.amberSoft,
           }).map(([key, value]) => [`--color-${key}`, value])))]}>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                contentStyle: { backgroundColor: tokens.colors.app },
-              }}
-            >
-              <Stack.Protected guard={sessionStatus === "unauthenticated"}>
-                <Stack.Screen name="(auth)" />
-              </Stack.Protected>
-              <Stack.Protected guard={sessionStatus === "authenticated" && !onboardingCompleted}>
-                <Stack.Screen name="(onboarding)" />
-              </Stack.Protected>
-              <Stack.Protected guard={sessionStatus === "authenticated" && onboardingCompleted}>
-                <Stack.Screen name="(tabs)" />
-                <Stack.Screen
-                  name="modals"
-                  options={({ route }) => ({
-                    presentation: "modal",
-                    // The add button's ink is this one's transition.
-                    animation: (route.params as { screen?: string } | undefined)?.screen === "add-transaction/index" ? "none" : "default",
-                  })}
-                />
-              </Stack.Protected>
-            </Stack>
+            <View ref={screen} collapsable={false} style={{ flex: 1, backgroundColor: tokens.colors.app }}>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  contentStyle: { backgroundColor: tokens.colors.app },
+                }}
+              >
+                <Stack.Protected guard={sessionStatus === "unauthenticated"}>
+                  <Stack.Screen name="(auth)" />
+                </Stack.Protected>
+                <Stack.Protected guard={sessionStatus === "authenticated" && !onboardingCompleted}>
+                  <Stack.Screen name="(onboarding)" />
+                </Stack.Protected>
+                <Stack.Protected guard={sessionStatus === "authenticated" && onboardingCompleted}>
+                  <Stack.Screen name="(tabs)" />
+                  <Stack.Screen
+                    name="modals"
+                    options={({ route }) => ({
+                      presentation: "modal",
+                      // The add button's ink is this one's transition.
+                      animation: (route.params as { screen?: string } | undefined)?.screen === "add-transaction/index" ? "none" : "default",
+                    })}
+                  />
+                </Stack.Protected>
+              </Stack>
 
-            <BookSheets />
-            <UpdateToast />
-            <ExportToast />
-            <UndoToast />
+              <BookSheets />
+              <UpdateToast />
+              <ExportToast />
+              <UndoToast />
+            </View>
             <InkOverlay />
+            <ThemeReveal screen={screen} />
           </View>
         </QueryClientProvider>
       </SafeAreaProvider>

@@ -3,16 +3,16 @@ import { View } from "react-native";
 
 import { HapticPressable } from "@/shared/ui/components/HapticPressable";
 import { Icon } from "@/shared/ui/components/Icon";
-import { useInkStore } from "@/shared/ui/state/useInkStore";
+import { useThemeRevealStore } from "@/shared/ui/state/useThemeRevealStore";
 import { useResolvedAppearance } from "@/shared/ui/theme/appearance";
-import { darkTokens, lightColors, tokens } from "@/shared/ui/theme/tokens";
+import { tokens } from "@/shared/ui/theme/tokens";
 import { useSettingsStore } from "../store";
 
 /** Light or dark in one tap: the new theme spreads out from the button. */
 export function ThemeToggle() {
   const appearance = useResolvedAppearance();
   const setAppearance = useSettingsStore((s) => s.setAppearance);
-  const spill = useInkStore((s) => s.spill);
+  const reveal = useThemeRevealStore((s) => s.reveal);
   const button = useRef<View>(null);
   const next = appearance === "dark" ? "light" : "dark";
 
@@ -24,13 +24,7 @@ export function ThemeToggle() {
         accessibilityLabel={`Switch to ${next} mode`}
         onPress={() => {
           button.current?.measure((_x, _y, w, h, x, y) =>
-            spill({
-              x: x + w / 2,
-              y: y + h / 2,
-              color: next === "light" ? lightColors.app : darkTokens.colors.app,
-              onCover: () => setAppearance(next),
-              slow: true,
-            })
+            reveal({ x: x + w / 2, y: y + h / 2, apply: () => setAppearance(next) })
           );
         }}
         style={{ width: tokens.layout.minTap, height: tokens.layout.minTap, alignItems: "center", justifyContent: "center", marginRight: -11 }}

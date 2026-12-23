@@ -1,8 +1,19 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { act, render, screen, fireEvent } from "@testing-library/react-native";
 import { BookSwitcher } from "../ui/BookSwitcher";
 import { useBooksStore, normalizeBook } from "../store";
 import { useBookUIStore } from "../ui/store";
+import { View } from "react-native";
+
+const settle = () => act(() => void jest.advanceTimersByTime(400));
+beforeAll(() => {
+  jest.useFakeTimers();
+  jest.spyOn(View.prototype as never, "measure" as never).mockImplementation(((done: (...at: number[]) => void) => done(0, 0, 200, 44, 24, 60)) as never);
+});
+afterAll(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
 beforeEach(() => {
   useBooksStore.setState({
     books: [],
@@ -21,7 +32,7 @@ it("withholds an unvalidated persisted name", () => {
   render(<BookSwitcher />);
   expect(screen.queryByText("Stale")).toBeNull();
 });
-it("shows a single book and opens the switcher", () => {
+it("offers a new book and the full list when there is only one", () => {
   useBooksStore.setState({
     books: [normalizeBook({ id: "a", name: "Personal" })],
     selectedBookId: "a",
@@ -31,7 +42,11 @@ it("shows a single book and opens the switcher", () => {
   fireEvent.press(
     screen.getByLabelText("Switch cash book, current book Personal"),
   );
-  expect(useBookUIStore.getState().sheet).toBe("switcher");
+  expect(screen.getByLabelText("All cash books")).toBeTruthy();
+  fireEvent.press(screen.getByLabelText("New cash book"));
+  settle();
+  expect(useBookUIStore.getState().sheet).toBe("create");
+  expect(screen.queryByLabelText("New cash book")).toBeNull();
 });
 it("does not substitute the first book for an invalid selection", () => {
   useBooksStore.setState({
@@ -43,7 +58,7 @@ it("does not substitute the first book for an invalid selection", () => {
   expect(screen.queryByText("Other book")).toBeNull();
   expect(screen.getByLabelText("Retry loading cash books")).toBeTruthy();
 });
-it("deals the other books out before switching", () => {
+it("spreads the books open before the full list", () => {
   useBooksStore.setState({
     books: [normalizeBook({ id: "a", name: "Personal" }), normalizeBook({ id: "b", name: "Travel" })],
     selectedBookId: "a",
@@ -54,5 +69,8 @@ it("deals the other books out before switching", () => {
   expect(useBookUIStore.getState().sheet).toBeNull();
   expect(screen.getByLabelText("Switch to Travel")).toBeTruthy();
   fireEvent.press(screen.getByLabelText("All cash books"));
+  // The pile gathers first, so two native windows never swap mid-close.
+  expect(useBookUIStore.getState().sheet).toBeNull();
+  settle();
   expect(useBookUIStore.getState().sheet).toBe("switcher");
 });

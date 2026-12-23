@@ -1,11 +1,10 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Appearance, View } from "react-native";
 
 import { SegmentedControl } from "@/shared/ui/components/SegmentedControl";
 import { SettingsRow } from "@/shared/ui/components/SettingsRow";
-import { useInkStore } from "@/shared/ui/state/useInkStore";
+import { useThemeRevealStore } from "@/shared/ui/state/useThemeRevealStore";
 import { resolveAppearance, useResolvedAppearance, type AppearancePreference } from "@/shared/ui/theme/appearance";
-import { darkTokens, lightColors } from "@/shared/ui/theme/tokens";
 import { useSettingsStore } from "../store";
 
 const OPTIONS: Array<{ value: AppearancePreference; label: string }> = [
@@ -19,16 +18,23 @@ export function AppearanceSetting() {
   const appearance = useSettingsStore((s) => s.appearance);
   const setAppearance = useSettingsStore((s) => s.setAppearance);
   const shown = useResolvedAppearance();
-  const spill = useInkStore((s) => s.spill);
+  const reveal = useThemeRevealStore((s) => s.reveal);
+  // The choice moves at once; the theme follows when its picture is ready.
+  const [picked, setPicked] = useState<AppearancePreference | null>(null);
   const touch = useRef({ x: 0, y: 0 });
 
   const apply = (next: AppearancePreference) => {
     const target = resolveAppearance(next, Appearance.getColorScheme());
-    if (target === shown) return setAppearance(next);
-    spill({ ...touch.current, color: target === "light" ? lightColors.app : darkTokens.colors.app, onCover: () => setAppearance(next), slow: true });
+    const save = () => {
+      setAppearance(next);
+      setPicked(null);
+    };
+    if (target === shown) return save();
+    reveal({ ...touch.current, apply: save });
   };
   const choose = (next: AppearancePreference) => {
-    if (next === appearance) return;
+    if (picked || next === appearance) return;
+    setPicked(next);
     if (next !== "system") return apply(next);
     // A fixed choice also overrides what the device reports, so lift it before asking.
     Appearance.setColorScheme("unspecified");
@@ -46,7 +52,7 @@ export function AppearanceSetting() {
             touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
           }}
         >
-          <SegmentedControl compact items={OPTIONS} value={appearance} onChange={choose} />
+          <SegmentedControl compact items={OPTIONS} value={picked ?? appearance} onChange={choose} />
         </View>
       }
     />

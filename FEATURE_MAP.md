@@ -47,8 +47,8 @@ Use this index to instantly identify component locations, UI selectors, and veri
 ### Home
 - **Directory**: `src/features/home/ui/` (`Seal.tsx`, `WeekTally.tsx`, `BudgetCarousel.tsx`)
 - **Entry Point**: `src/app/(tabs)/home.tsx`
-- **Behavior**: the only place to switch cash books (`src/features/books/ui/BookSwitcher.tsx`): the stack deals out up to three other books, and its last card opens the full list.
-- **UI selectors**: `Switch cash book, current book …`, `Switch to <book>`, `All cash books`, `Total balance …`, `Spent today …`, `Switch to light mode` / `Switch to dark mode` (`src/features/settings/ui/ThemeToggle.tsx`).
+- **Behavior**: the only place to switch cash books (`src/features/books/ui/BookSwitcher.tsx`): a tap drops the books down as a pile that spreads open: the current book, up to three others (or `New cash book` when there is only one), then the full list.
+- **UI selectors**: `Switch cash book, current book …`, `Switch to <book>`, `New cash book`, `All cash books`, `Close cash books`, `Total balance …`, `Spent today …`, `Switch to light mode` / `Switch to dark mode` (`src/features/settings/ui/ThemeToggle.tsx`; the change is drawn by `src/shared/ui/components/ThemeReveal.tsx`).
 - **Verification Command**: `npx jest homeScreen src/features/books`
 
 ### Activity filters

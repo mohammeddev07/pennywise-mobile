@@ -185,7 +185,7 @@ shifts). On web every `HapticPressable` draws a 2px accent inset ring for keyboa
 
 ## 7b. Motion
 
-`InkOverlay` (the add button, and `slow` for the theme), `DecodeText` (page titles resolve on focus), `SearchExpand`, `OriginMenu` and `ToastFrame` are the shared effects; reuse them.
+`InkOverlay` (the add button), `ThemeReveal` (a theme change grows over a picture of the old one), `DecodeText` (page titles resolve on focus), `SearchExpand`, `OriginMenu` and `ToastFrame` are the shared effects; reuse them.
 Tabs cross-fade with a short shift (`(tabs)/_layout.tsx`); the bar is laid out below the screens: words under a hairline that carries a platinum marker. The marker moves on touch, on the UI thread, before the screen changes.
 
 **Lists are lines, not boxes.** Settings, categories, Review and Trends sit straight on the page with a hairline under each row. `Card` is for a single swipeable or tappable object, such as a Home budget.
